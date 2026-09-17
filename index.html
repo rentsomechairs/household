@@ -48,8 +48,8 @@
 
     <main>
       <section id="dashboardView" class="view active">
-        <div class="hero-grid">
-          <article class="card calendar-card">
+        <div class="home-modules" id="homeModules">
+        <article class="card calendar-card home-module" data-home-module="calendar">
             <div class="card-header">
               <div>
                 <p class="section-kicker">Household calendar</p>
@@ -61,7 +61,7 @@
             <button class="primary-button wide" id="quickAddEventButton">+ Add an event</button>
           </article>
 
-          <article class="card tasks-card">
+          <article class="card tasks-card home-module" data-home-module="tasks">
             <div class="card-header stack-on-small">
               <div>
                 <p class="section-kicker">Daily & weekly</p>
@@ -77,9 +77,13 @@
             <div id="dashboardTasks" class="task-day-list"></div>
             <button class="secondary-button wide" data-view-target="tasksView">Manage tasks</button>
           </article>
-        </div>
 
-        <section class="quick-grid">
+        <article class="card routine-card home-module" data-home-module="routine">
+          <div class="card-header"><div><p class="section-kicker">My routine</p><h2>Today’s routine</h2></div><button class="text-button" id="addRoutineHomeButton">+ Add routine</button></div>
+          <div id="dashboardRoutine" class="task-day-list"></div>
+        </article>
+
+        <section class="quick-grid home-module" data-home-module="quick">
           <button class="quick-card" data-view-target="listsView">
             <span class="quick-icon">☑</span>
             <span><strong>Lists</strong><small>Groceries, packing, supplies, and more</small></span>
@@ -96,6 +100,7 @@
             <span class="quick-arrow">›</span>
           </button>
         </section>
+        </div>
       </section>
 
       <section id="calendarView" class="view">
@@ -132,7 +137,7 @@
       <section id="tasksView" class="view">
         <div class="page-heading">
           <div><p class="section-kicker">Household routines</p><h2>Task setup</h2></div>
-          <button class="primary-button" id="addTaskButton">+ New task</button>
+          <div class="page-actions"><button class="secondary-button" id="addRoutineButton">+ New routine</button><button class="primary-button" id="addTaskButton">+ New task</button></div>
         </div>
         <div class="card compact-card filter-row">
           <button class="filter-chip active" data-task-filter="all">All</button>
@@ -140,6 +145,7 @@
           <button class="filter-chip" data-task-filter="weekly">Weekly</button>
           <button class="filter-chip" data-task-filter="monthly">Monthly</button>
           <button class="filter-chip" data-task-filter="once">One-time</button>
+          <button class="filter-chip" data-task-filter="routine">Routines</button>
         </div>
         <div id="taskManagerList" class="manager-list"></div>
       </section>
@@ -161,6 +167,7 @@
             <label>Household name<input id="householdNameInput" value="Our Home" /></label>
             <label>Home screen title<input id="homeTitleInput" value="Household Hub" /></label>
             <button class="primary-button" id="saveSettingsButton">Save settings</button>
+            <button class="secondary-button" id="editHomeButton">Edit home</button>
           </article>
         </div>
       </section>
@@ -174,6 +181,16 @@
       <button data-view-target="settingsView"><span>⚙</span>Settings</button>
     </nav>
   </div>
+
+
+  <dialog id="homeEditorDialog" class="modal wide-modal">
+    <form method="dialog" id="homeEditorForm">
+      <div class="modal-header"><div><p class="section-kicker">Personalize</p><h3>Edit home</h3></div><button type="button" class="icon-button dialog-close" aria-label="Close">×</button></div>
+      <p class="muted">Choose what appears on your home screen, drag modules into your preferred order, and choose how each one displays.</p>
+      <div id="homeEditorModules" class="home-editor-list"></div>
+      <div class="modal-actions"><button type="button" class="secondary-button" id="resetHomeButton">Reset</button><button type="submit" class="primary-button">Save home</button></div>
+    </form>
+  </dialog>
 
   <dialog id="eventDialog" class="modal">
     <form method="dialog" id="eventForm">
@@ -221,6 +238,7 @@
         </div>
       </section>
       <label id="taskDateField" hidden>Date<input name="date" type="date" /></label>
+      <label id="taskTimeField">Time <span class="muted">(optional)</span><input name="time" type="time" /></label>
       <label>Assigned to<select name="assigneeUid" id="taskAssignee"><option value="everyone">Everyone</option></select></label>
       <div class="modal-actions"><button type="button" class="secondary-button dialog-close">Cancel</button><button type="submit" class="primary-button">Save task</button></div>
     </form>
