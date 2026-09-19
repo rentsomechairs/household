@@ -4,11 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f2eee7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <title>Household Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20260729-mobile-echo-profile-fix" />
+  <link rel="stylesheet" href="css/styles.css?v=20260919-pwa-chat" />
 </head>
 <body>
   <div id="loadingOverlay" class="loading-overlay" hidden aria-live="polite" aria-busy="true">
@@ -150,6 +154,22 @@
         <div id="taskManagerList" class="manager-list"></div>
       </section>
 
+
+      <section id="chatView" class="view">
+        <div class="page-heading"><div><p class="section-kicker">Household messages</p><h2>Chat</h2></div></div>
+        <div class="chat-layout">
+          <aside class="card chat-people-card"><h3>Message</h3><div id="chatPeople" class="chat-people"></div></aside>
+          <article class="card chat-card">
+            <div class="chat-header"><div><p class="section-kicker">Conversation</p><h3 id="chatTitle">Choose someone</h3></div></div>
+            <div id="chatMessages" class="chat-messages"><p class="muted">Choose a household member to start chatting.</p></div>
+            <form id="chatForm" class="chat-compose">
+              <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Write a message…" disabled></textarea>
+              <button class="primary-button" id="sendChatButton" type="submit" disabled>Send</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
       <section id="settingsView" class="view">
         <div class="page-heading"><div><p class="section-kicker">Household account</p><h2>Settings</h2></div></div>
         <div class="settings-grid">
@@ -161,6 +181,13 @@
             <button class="secondary-button wide" id="editProfileButton" hidden>Edit my profile</button>
             <button class="secondary-button wide" id="signOutButton" hidden aria-hidden="true" tabindex="-1">Sign out</button>
             <button class="secondary-button wide" id="resetEchoDeviceButton">Reset Echo Show setting</button>
+          </article>
+          <article class="card settings-card">
+            <h3>Notifications & app</h3>
+            <p class="muted">Install Household Hub on this device and enable push notifications for new chat messages.</p>
+            <div id="notificationStatus" class="status-box">Notifications are not enabled on this device.</div>
+            <button class="primary-button wide" id="enableNotificationsButton">Enable notifications</button>
+            <button class="secondary-button wide" id="installAppButton" hidden>Install Household Hub</button>
           </article>
           <article class="card settings-card">
             <h3>Household</h3>
@@ -178,6 +205,7 @@
       <button data-view-target="calendarView"><span>□</span>Calendar</button>
       <button data-view-target="listsView"><span>☑</span>Lists</button>
       <button data-view-target="tasksView"><span>✓</span>Tasks</button>
+      <button data-view-target="chatView"><span>●</span>Chat</button>
       <button data-view-target="settingsView"><span>⚙</span>Settings</button>
     </nav>
   </div>
@@ -311,6 +339,6 @@
   </dialog>
 
   <script src="js/household-qr.js?v=20260729-mobile-echo-profile-fix"></script>
-  <script type="module" src="js/app.js?v=20260729-mobile-echo-profile-fix"></script>
+  <script type="module" src="js/app.js?v=20260919-pwa-chat"></script>
 </body>
 </html>
