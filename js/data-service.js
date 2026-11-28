@@ -1,11 +1,10 @@
-import { FIREBASE_SETTINGS, WEB_PUSH_VAPID_KEY } from './firebase-config.js';
+import { FIREBASE_SETTINGS } from './firebase-config.js';
 import { demoData } from './demo-data.js';
 
 let firebase=null;
 let householdId=FIREBASE_SETTINGS.householdId||'primary-home';
 let memberCache=[];
 let startupWarning='';
-let chatUnsubscribe=null;
 const PENDING_ACTION_KEY='householdHubPendingAuthAction';
 const DEVICE_AUTH_KEY='householdHubAuthorizedProfiles';
 const DEVICE_MODE_KEY='householdHubDeviceMode';
@@ -24,10 +23,11 @@ async function initFirebase(){
   const appMod=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');
   const authMod=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
   const fsMod=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js');
+  const messagingMod=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging.js');
   const app=appMod.initializeApp(FIREBASE_SETTINGS.config);
   const auth=authMod.getAuth(app);
   await authMod.setPersistence(auth,authMod.browserLocalPersistence);
-  firebase={app,auth,db:fsMod.getFirestore(app),authMod,fsMod};
+  firebase={app,auth,db:fsMod.getFirestore(app),authMod,fsMod,messagingMod};
 
   if(typeof auth.authStateReady==='function')await auth.authStateReady();
   const redirectResult=await authMod.getRedirectResult(auth);
@@ -100,6 +100,8 @@ async function beginGoogle(action={}){
 function authorizeProfileOnDevice(uid){const map=authorizedMap();map[uid]=Date.now();saveAuthorizedMap(map);}
 
 export const dataService={
+  watchWavelength(callback,error){requireAuth();return firebase.fsMod.onSnapshot(firebase.fsMod.doc(collectionRef('games'),'wavelength'),s=>callback(s.exists()?s.data():null),error);},
+  async wavelengthAction(data){requireAuth();const m=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js');return (await m.httpsCallable(m.getFunctions(firebase.app),'wavelengthAction')(data)).data;},
   async init(){
     try{
       const ok=await initFirebase();
@@ -155,24 +157,10 @@ export const dataService={
   async getAll(){requireAuth();await ensureHousehold();const [settingsSnap,events,lists,tasks,completionDocs,members]=await Promise.all([firebase.fsMod.getDoc(firebase.fsMod.doc(collectionRef('configuration'),'settings')),docsToArray('events'),docsToArray('lists'),docsToArray('tasks'),docsToArray('completions'),refreshMembers()]);const completions={};completionDocs.forEach(x=>{completions[x.id]=Boolean(x.done);});return {settings:settingsSnap.exists()?settingsSnap.data():clone(demoData.settings),events,lists,tasks,completions,members};},
   async createEvent(event){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('events'),event.id),clean(event));},async updateEvent(id,changes){requireAuth();await firebase.fsMod.updateDoc(firebase.fsMod.doc(collectionRef('events'),id),clean(changes));},async deleteEvent(id){requireAuth();await firebase.fsMod.deleteDoc(firebase.fsMod.doc(collectionRef('events'),id));},
   async createTask(task){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('tasks'),task.id),clean(task));},async deleteTask(id){requireAuth();await firebase.fsMod.deleteDoc(firebase.fsMod.doc(collectionRef('tasks'),id));},async setCompletion(id,done){requireAuth();const ref=firebase.fsMod.doc(collectionRef('completions'),id);if(done)await firebase.fsMod.setDoc(ref,{done:true});else await firebase.fsMod.deleteDoc(ref);},
-  async watchConversation(otherUid,callback){
-    requireAuth(); if(chatUnsubscribe){chatUnsubscribe();chatUnsubscribe=null;}
-    const me=firebase.auth.currentUser.uid;
-    const q=firebase.fsMod.query(collectionRef('messages'),firebase.fsMod.where('participants','array-contains',me));
-    chatUnsubscribe=firebase.fsMod.onSnapshot(q,snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.participants?.includes(otherUid)).sort((a,b)=>(a.createdAtMs||0)-(b.createdAtMs||0));callback(rows);},error=>{console.error(error);callback([]);});
-    return ()=>{if(chatUnsubscribe){chatUnsubscribe();chatUnsubscribe=null;}};
-  },
-  stopConversation(){if(chatUnsubscribe){chatUnsubscribe();chatUnsubscribe=null;}},
-  async sendMessage(toUid,text){requireAuth();const fromUid=firebase.auth.currentUser.uid;const body=String(text||'').trim();if(!body)throw new Error('Write a message first.');if(!toUid||toUid===fromUid)throw new Error('Choose another household member.');const from=memberCache.find(p=>p.uid===fromUid);const msg={fromUid,toUid,fromName:from?.nickname||from?.name||'Household member',text:body,participants:[fromUid,toUid],createdAt:firebase.fsMod.serverTimestamp(),createdAtMs:Date.now()};await firebase.fsMod.addDoc(collectionRef('messages'),msg);},
-  async enablePushNotifications(){
-    requireAuth(); if(!('Notification' in window)||!('serviceWorker' in navigator))throw new Error('This browser does not support web push notifications.');
-    if(!WEB_PUSH_VAPID_KEY||WEB_PUSH_VAPID_KEY.startsWith('PASTE_'))throw new Error('Add your Firebase Web Push VAPID public key in js/firebase-config.js first.');
-    const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');
-    const reg=await navigator.serviceWorker.register('./firebase-messaging-sw.js');
-    const messagingMod=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging.js');
-    const messaging=messagingMod.getMessaging(firebase.app);const token=await messagingMod.getToken(messaging,{vapidKey:WEB_PUSH_VAPID_KEY,serviceWorkerRegistration:reg});if(!token)throw new Error('Could not create a push subscription.');
-    const uid=firebase.auth.currentUser.uid;const id=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)).then(b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''));
-    await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('pushDevices'),id),{uid,token,updatedAt:firebase.fsMod.serverTimestamp(),userAgent:navigator.userAgent},{merge:true});return true;
-  },
-  async createList(list){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('lists'),list.id),clean(list));},async updateList(list){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('lists'),list.id),clean(list));},async updateListItems(id,items){requireAuth();await firebase.fsMod.updateDoc(firebase.fsMod.doc(collectionRef('lists'),id),{items:clean(items)});},async deleteList(id){requireAuth();await firebase.fsMod.deleteDoc(firebase.fsMod.doc(collectionRef('lists'),id));},async saveSettings(settings){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('configuration'),'settings'),clean(settings),{merge:true});}
+  async createList(list){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('lists'),list.id),clean(list));},async updateList(list){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('lists'),list.id),clean(list));},async updateListItems(id,items){requireAuth();await firebase.fsMod.updateDoc(firebase.fsMod.doc(collectionRef('lists'),id),{items:clean(items)});},async deleteList(id){requireAuth();await firebase.fsMod.deleteDoc(firebase.fsMod.doc(collectionRef('lists'),id));},async saveSettings(settings){requireAuth();await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('configuration'),'settings'),clean(settings),{merge:true});},
+  watchMessages(callback,onError){requireAuth();const q=firebase.fsMod.query(collectionRef('messages'),firebase.fsMod.orderBy('createdAtMs','asc'),firebase.fsMod.limitToLast(200));return firebase.fsMod.onSnapshot(q,snap=>callback(snap.docs.map(d=>({id:d.id,...d.data()}))),onError);},
+  async sendMessage(message){requireAuth();const ref=firebase.fsMod.doc(collectionRef('messages'),message.id);await firebase.fsMod.setDoc(ref,clean({...message,createdAt:firebase.fsMod.serverTimestamp(),createdAtMs:Date.now()}));},
+  async enablePush(profileUid){requireAuth();if(!('serviceWorker'in navigator)||!('Notification'in window))throw new Error('Push notifications are not supported on this device.');const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');const registration=await navigator.serviceWorker.ready;const messaging=firebase.messagingMod.getMessaging(firebase.app);const token=await firebase.messagingMod.getToken(messaging,{vapidKey:FIREBASE_SETTINGS.vapidKey,serviceWorkerRegistration:registration});if(!token)throw new Error('Could not register this device for notifications.');await firebase.fsMod.setDoc(firebase.fsMod.doc(collectionRef('pushTokens'),encodeURIComponent(token)),{token,profileUid,updatedAt:firebase.fsMod.serverTimestamp(),userAgent:navigator.userAgent},{merge:true});return token;},
+  onForegroundMessage(callback){try{const messaging=firebase.messagingMod.getMessaging(firebase.app);return firebase.messagingMod.onMessage(messaging,callback);}catch{return()=>{};}}
+
 };

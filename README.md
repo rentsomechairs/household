@@ -87,3 +87,33 @@ Publish the included `firestore.rules` after uploading this version because it a
 ## Profile switching
 
 The arrow beside the active profile picture returns to the profile chooser without signing out of Google. Profiles are only removed through Delete profiles.
+
+## PWA, Chat, and Push Notifications (2026-09-19)
+
+This build includes an installable PWA, household chat, and Firebase Cloud Messaging push notifications.
+
+### Firebase deployment required
+The browser UI works after hosting the updated files, but automatic push alerts for chat require the included Cloud Function and updated Firestore rules to be deployed to the `household-2c5e2` Firebase project.
+
+From this folder, with Firebase CLI signed in to the correct project:
+
+    npm --prefix functions install
+    firebase use household-2c5e2
+    firebase deploy --only firestore:rules,functions,hosting
+
+If this project is hosted somewhere other than Firebase Hosting, deploy the web files there as usual and run:
+
+    firebase deploy --only firestore:rules,functions
+
+The supplied Cloud Messaging key is stored as the public Web Push VAPID key in `js/firebase-config.js`. It is expected to be public in a web client. Server-side sending is performed only by the Cloud Function using Firebase Admin credentials; no private server key is embedded in the browser.
+
+### iPhone/iPad
+Add Household Hub to the Home Screen first. Open the installed Home Screen app, then tap **Enable push notifications** in Settings or Chat.
+
+## Games — Same Wavelength
+Deploy the new callable function and rules from this folder:
+
+    npm --prefix functions install
+    firebase deploy --project household-2c5e2 --only firestore:rules,functions:wavelengthAction
+
+Publish the updated web files using your existing hosting workflow (or `firebase deploy --project household-2c5e2 --only hosting` if using Firebase Hosting). Cloud Functions requires Blaze billing. Existing chat function is not replaced by this targeted deploy. Each player needs a distinct signed-in Google household profile. One active game, 2–12 players; second player starts play, later arrivals participate next round. Host can edit settings; category changes apply next round and mode changes after a guess has been locked must wait until reveal. All guesses are private until reveal; the callable function stores the target in a server-only document. No game push notifications are included. The 1,000 prompts are combinations of subject and opposing descriptors (50 per category). Existing household access rules are retained; review them before public deployment.

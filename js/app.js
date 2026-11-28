@@ -1,3 +1,4 @@
+import {startWave,stopWave} from './wavelength.js';
 import { dataService } from './data-service.js';
 
 let state={settings:{},events:[],lists:[],tasks:[],completions:{}};
@@ -19,8 +20,8 @@ let pendingCustomPhotoURL=undefined;
 let draggedProfileUid=null;
 let touchDropTarget=null;
 let touchDropAfter=false;
-let activeChatUid=null;
-let stopChatWatch=null;
+let chatUnsubscribe=null;
+let chatMessages=[];
 let deferredInstallPrompt=null;
 
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
@@ -44,6 +45,7 @@ function closeDialog(dialog){
 
 function initials(name='Household'){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'HH';}
 function showProfileGate(message='Select a profile to continue'){
+  stopWave();
   $('#profileGateMessage').textContent=message;
   $('#profileGate').hidden=false;
   $('#app').classList.add('app-locked');
@@ -90,8 +92,12 @@ async function loadSignedInHousehold(user){
   $('#editProfileButton').hidden=false;
   $('#signOutButton').hidden=true;
   $('#authStatus').textContent=`Using ${label} · Shared household: ${dataService.getHouseholdId()}`;
-  renderAll();renderChatPeople();updateNotificationStatus();
+  renderAll();
+  startChat();
+  if($('#gamesView').classList.contains('active'))startWave();
+  updateInstallUI();
 }
+
 
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 let loadingDepth=0;
@@ -102,7 +108,7 @@ function formatTime(time){if(!time)return 'All day';const [h,m]=time.split(':');
 function dateLabel(d,opts={}){return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',...opts});}
 
 function updateGreeting(){const now=new Date();const hour=now.getHours();$('#greeting').textContent=`Good ${hour<12?'morning':hour<17?'afternoon':'evening'}`;$('#todayLabel').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});document.title=state.settings.homeTitle||'Household Hub';}
-function switchView(id){if(id==='chatView')renderChatPeople();$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id && b.closest('.bottom-nav')));if(id==='calendarView')renderCalendar();window.scrollTo({top:0,behavior:'smooth'});}
+function switchView(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id && b.closest('.bottom-nav')));if(id==='calendarView')renderCalendar();if(id==='chatView')startChat();if(id==='gamesView')startWave();else stopWave();window.scrollTo({top:0,behavior:'smooth'});}
 
 function renderUpcoming(){const todayIso=iso(new Date());const items=state.events.filter(e=>e.date>=todayIso).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,4);$('#upcomingEvents').innerHTML=items.length?items.map(eventRow).join(''):'<p class="muted">Nothing scheduled yet.</p>';}
 function eventRow(e){const d=parseDate(e.date);return `<div class="event-row" data-event-row="${escapeHtml(e.id)}"><div class="event-date"><span>${d.toLocaleDateString([],{month:'short'})}</span>${d.getDate()}</div><div><h4>${escapeHtml(e.title)}</h4><p>${formatTime(e.time)}${e.notes?` · ${escapeHtml(e.notes)}`:''}</p></div><div class="event-menu-wrap"><button class="icon-button event-menu-button" data-event-menu="${escapeHtml(e.id)}" aria-label="Event options">⋯</button><div class="event-menu" hidden><button type="button" data-edit-event="${escapeHtml(e.id)}">Edit</button><button type="button" class="danger-text" data-delete-event="${escapeHtml(e.id)}">Delete</button></div></div></div>`;}
@@ -165,25 +171,23 @@ function populateTaskAssignees(){
 function homePrefs(){const p=activeProfile()?.homePreferences||{};return {order:[...(p.order||DEFAULT_HOME_PREFS.order)],hidden:[...(p.hidden||[])],display:{...DEFAULT_HOME_PREFS.display,...(p.display||{})},sort:{...DEFAULT_HOME_PREFS.sort,...(p.sort||{})}};}
 function applyHomePreferences(){const prefs=homePrefs(),host=$('#homeModules');prefs.order.forEach(id=>{const el=host.querySelector(`[data-home-module="${id}"]`);if(el)host.appendChild(el);});$$('.home-module').forEach(el=>{const id=el.dataset.homeModule;el.hidden=prefs.hidden.includes(id);el.dataset.display=prefs.display[id]||'comfortable';});}
 function renderHomeEditor(){const prefs=homePrefs();const labels={calendar:['Coming up','Upcoming household events'],tasks:['Tasks','Daily, weekly and one-time tasks'],routine:['My routine','Only your repeating routine for today'],quick:['Quick links','Shortcuts to Lists, Tasks and Calendar']};$('#homeEditorModules').innerHTML=prefs.order.map((id,i)=>`<div class="home-editor-item" draggable="true" data-editor-module="${id}"><span class="drag-grip">☰</span><label class="home-module-toggle"><input type="checkbox" ${prefs.hidden.includes(id)?'':'checked'}><span><strong>${labels[id][0]}</strong><small>${labels[id][1]}</small></span></label><select aria-label="Display style"><option value="comfortable" ${prefs.display[id]==='comfortable'?'selected':''}>Comfortable</option><option value="compact" ${prefs.display[id]==='compact'?'selected':''}>Compact</option><option value="minimal" ${prefs.display[id]==='minimal'?'selected':''}>Minimal</option></select><div class="editor-move"><button type="button" data-move="up">↑</button><button type="button" data-move="down">↓</button></div></div>`).join('');}
-function renderChatPeople(){
-  const me=activeUser?.uid||dataService.getCurrentUser()?.uid;const people=dataService.getKnownProfiles().filter(p=>p.uid!==me);
-  $('#chatPeople').innerHTML=people.length?people.map(p=>{const name=p.nickname||p.name||'Household member',photo=dataService.getProfilePhoto(p);return `<button type="button" class="chat-person ${p.uid===activeChatUid?'active':''}" data-chat-uid="${escapeHtml(p.uid)}">${photo?`<img class="chat-person-avatar" src="${escapeHtml(photo)}" alt="">`:`<span class="chat-person-avatar">${initials(name)}</span>`}<span class="chat-person-copy"><strong>${escapeHtml(name)}</strong><small>Tap to message</small></span></button>`}).join(''):'<p class="muted">Add another household profile to start chatting.</p>';
-}
-function openConversation(uid){activeChatUid=uid;renderChatPeople();const p=dataService.getKnownProfiles().find(x=>x.uid===uid);$('#chatTitle').textContent=p?.nickname||p?.name||'Conversation';$('#chatInput').disabled=false;$('#sendChatButton').disabled=false;$('#chatMessages').innerHTML='<p class="muted">Loading messages…</p>';if(stopChatWatch)stopChatWatch();dataService.watchConversation(uid,messages=>{const me=activeUser?.uid||dataService.getCurrentUser()?.uid;$('#chatMessages').innerHTML=messages.length?messages.map(m=>`<div class="chat-bubble ${m.fromUid===me?'mine':''}"><p>${escapeHtml(m.text)}</p><small>${m.fromUid===me?'You':escapeHtml(m.fromName||'Household member')} · ${new Date(m.createdAtMs||Date.now()).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join(''):'<p class="muted">No messages yet. Say hello!</p>';$('#chatMessages').scrollTop=$('#chatMessages').scrollHeight;});}
-function updateNotificationStatus(){const el=$('#notificationStatus');if(!el)return;el.textContent=!('Notification' in window)?'Push notifications are not supported by this browser.':Notification.permission==='granted'?'Notifications are enabled on this device.':'Notifications are not enabled on this device.';}
+
+function populateChatRecipients(){const select=$('#chatRecipient');if(!select)return;const current=activeUser?.uid||dataService.getCurrentUser()?.uid;select.innerHTML='<option value="everyone">Everyone</option>'+dataService.getKnownProfiles().filter(p=>p.uid!==current).map(p=>`<option value="${escapeHtml(p.uid)}">${escapeHtml(p.nickname||p.name||'Household member')}</option>`).join('');}
+function renderChat(){const host=$('#chatMessages');if(!host)return;const me=activeUser?.uid||dataService.getCurrentUser()?.uid;const visible=chatMessages.filter(m=>m.recipientUid==='everyone'||m.senderUid===me||m.recipientUid===me);host.innerHTML=visible.length?visible.map(m=>{const mine=m.senderUid===me;const when=m.createdAtMs?new Date(m.createdAtMs).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';const recipient=m.recipientUid&&m.recipientUid!=='everyone'?` · to ${escapeHtml(m.recipientName||'member')}`:'';return `<div class="chat-line ${mine?'mine':''}"><div class="chat-bubble"><strong>${mine?'You':escapeHtml(m.senderName||'Household member')}</strong><p>${escapeHtml(m.text)}</p><small>${escapeHtml(when)}${recipient}</small></div></div>`;}).join(''):'<div class="chat-empty"><strong>No messages yet.</strong><span>Send the first household message.</span></div>';host.scrollTop=host.scrollHeight;}
+function startChat(){if(chatUnsubscribe||!dataService.isFirebaseEnabled()||!dataService.getCurrentUser())return;populateChatRecipients();try{chatUnsubscribe=dataService.watchMessages(messages=>{chatMessages=messages;renderChat();},err=>{console.error(err);showToast('Chat could not sync');});}catch(err){console.error(err);}}
+async function enableNotifications(){const uid=activeUser?.uid||dataService.getCurrentUser()?.uid;if(!uid){showToast('Choose a profile first');return;}try{await withLoading('Enabling notifications…',()=>dataService.enablePush(uid));$('#installStatus').textContent='Push notifications are enabled on this device.';showToast('Notifications enabled');}catch(err){showToast(err.message||'Could not enable notifications');}}
+function updateInstallUI(){const status=$('#installStatus'),button=$('#installAppButton');if(!status||!button)return;const standalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;if(standalone){status.textContent='Household Hub is installed on this device.';button.hidden=true;}else if(deferredInstallPrompt){status.textContent='Household Hub can be installed like an app.';button.hidden=false;}else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){status.textContent='On iPhone/iPad: Share → Add to Home Screen. Open the installed app to enable push notifications.';button.hidden=true;}else{status.textContent='You can keep using Household Hub in the browser. Install support appears here when your browser offers it.';button.hidden=true;}}
+
 function renderSettings(){ $('#householdNameInput').value=state.settings.householdName||'Our Home';$('#homeTitleInput').value=state.settings.homeTitle||'Household Hub';$('#authStatus').textContent=dataService.isFirebaseEnabled()?'Firebase is connected. Sign in to sync this household.':'Demo mode is active. Data is stored only in this browser.';$('#signInButton').hidden=!dataService.isFirebaseEnabled();}
 function renderAll(){updateGreeting();renderUpcoming();renderDashboardTasks();renderDashboardRoutine();applyHomePreferences();renderCalendar();renderLists();renderTaskManager();renderSettings();}
 
 function openEventDialog(event=null){const form=$('#eventForm');form.reset();editingEventId=event?.id||null;$('#eventDialogTitle').textContent=event?'Edit event':'Add an event';$('#saveEventButton').textContent=event?'Save changes':'Save event';form.elements.title.value=event?.title||'';form.elements.date.value=event?.date||iso(selectedDate||new Date());form.elements.time.value=event?.time||'';form.elements.notes.value=event?.notes||'';openDialog($('#eventDialog'));}
 function bindEvents(){
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('#installAppButton').hidden=false;});
-  window.addEventListener('appinstalled',()=>{$('#installAppButton').hidden=true;deferredInstallPrompt=null;showToast('Household Hub installed');});
-  $('#installAppButton').addEventListener('click',async()=>{if(!deferredInstallPrompt){showToast('Use your browser’s Add to Home Screen option');return;}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$('#installAppButton').hidden=true;});
-  $('#enableNotificationsButton').addEventListener('click',async()=>{try{await withLoading('Enabling notifications…',()=>dataService.enablePushNotifications());updateNotificationStatus();showToast('Notifications enabled');}catch(error){showToast(error.message||'Could not enable notifications');}});
-  $('#chatPeople').addEventListener('click',e=>{const b=e.target.closest('[data-chat-uid]');if(b)openConversation(b.dataset.chatUid);});
-  $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const input=$('#chatInput'),text=input.value.trim();if(!text||!activeChatUid)return;input.value='';try{await dataService.sendMessage(activeChatUid,text);}catch(error){input.value=text;showToast(error.message||'Message failed');}});
   document.addEventListener('click',e=>{const close=e.target.closest('.dialog-close');if(close){e.preventDefault();const dialog=close.closest('dialog');if(dialog)dialog.close();}});
   $$('[data-view-target]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.viewTarget)));
+  $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const input=$('#chatInput'),text=input.value.trim();if(!text)return;const me=activeProfile()||activeUser||{};const recipientUid=$('#chatRecipient').value||'everyone';const recipient=dataService.getKnownProfiles().find(p=>p.uid===recipientUid);input.value='';try{await dataService.sendMessage({id:uid('msg'),text,senderUid:activeUser?.uid||dataService.getCurrentUser()?.uid,senderName:me.nickname||me.name||me.displayName||'Household member',recipientUid,recipientName:recipientUid==='everyone'?'Everyone':(recipient?.nickname||recipient?.name||'Household member')});}catch(err){input.value=text;showToast(err.message||'Message failed');}});
+  $('#enableNotificationsButton').addEventListener('click',enableNotifications);$('#chatNotifyButton').addEventListener('click',enableNotifications);
+  $('#installAppButton').addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;updateInstallUI();});
   $('#profileButton').addEventListener('click',()=>openProfileEditor());
   $('#profileBackButton').addEventListener('click',()=>{activeUser=null;showProfileGate('Choose a profile to continue');});
   $('#refreshButton').addEventListener('click',async()=>{await withLoading('Refreshing household…',async()=>{state=await dataService.getAll();renderAll();});showToast('Refreshed')});
@@ -397,8 +401,12 @@ function updateMonthlyForm(){
 
 async function init(){
   bindEvents();
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('./firebase-messaging-sw.js').catch(console.warn);}
+  if('serviceWorker' in navigator){try{await navigator.serviceWorker.register('./firebase-messaging-sw.js');}catch(err){console.warn('Service worker registration failed',err);}}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;updateInstallUI();});
+  window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;updateInstallUI();});
+  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='OPEN_CHAT')switchView('chatView');});
   const firebaseStarted=await dataService.init();
+  if(firebaseStarted)dataService.onForegroundMessage(payload=>{const title=payload?.notification?.title||payload?.data?.title||'New household message';const body=payload?.notification?.body||payload?.data?.body||'Open Chat to read it.';showToast(`${title}: ${body}`);});
   if(!dataService.isFirebaseEnabled()){
     renderAll();
     showProfileGate(dataService.getStartupWarning()||'Firebase could not start on this device. Reload once, then check the Firebase configuration.');

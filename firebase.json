@@ -1,5 +1,9 @@
 {
   "firestore": {"rules": "firestore.rules"},
-  "functions": {"source": "functions"},
-  "hosting": {"public": ".", "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "functions/**"], "headers": [{"source":"/firebase-messaging-sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}
+  "functions": [{"source": "functions", "codebase": "default"}],
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "functions/**"],
+    "headers": [{"source":"/firebase-messaging-sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]
+  }
 }

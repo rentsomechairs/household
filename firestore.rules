@@ -30,20 +30,20 @@ service cloud.firestore {
       match /completions/{completionId} {
         allow read, create, update, delete: if signedIn();
       }
+
+      match /games/{gameId} {
+        allow read: if signedIn() && exists(/databases/$(database)/documents/households/primary-home/members/$(request.auth.uid));
+        allow write: if false;
+      }
+      match /gameSecrets/{gameId} { allow read, write: if false; }
       match /messages/{messageId} {
-        allow read: if signedIn() && request.auth.uid in resource.data.participants;
-        allow create: if signedIn()
-          && request.resource.data.fromUid == request.auth.uid
-          && request.resource.data.toUid != request.auth.uid
-          && request.resource.data.participants.size() == 2
-          && request.auth.uid in request.resource.data.participants;
+        allow read, create: if signedIn();
         allow update, delete: if false;
       }
-      match /pushDevices/{deviceId} {
-        allow read: if false;
-        allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      match /pushTokens/{tokenId} {
+        allow read, create, update, delete: if signedIn();
       }
+
 
       // A signed-out display may create and watch a one-time approval request.
       // Only a signed-in Google user can approve/update it.

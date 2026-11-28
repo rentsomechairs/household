@@ -8,6 +8,9 @@ export const FIREBASE_SETTINGS = {
   // Keep this value synchronized with firestore.rules.
   householdId: "primary-home",
 
+  // Public Web Push (VAPID) key from Firebase Cloud Messaging.
+  vapidKey: "BIW0ZDJzOZZzuHZbgj9ti6YWhkK0nRre7JZN7RikocToniXXshzgpC3TOyWMNZW6sG8466QLlu3fjbyoC4ZmPRY",
+
   config: {
     apiKey: "AIzaSyDQLmk3jwe9zXSS9945ffEAXq520gbrG1w",
     authDomain: "household-2c5e2.firebaseapp.com",
@@ -17,7 +20,3 @@ export const FIREBASE_SETTINGS = {
     appId: "1:343358683223:web:b8ac552e658d26a3828b12"
   }
 };
-
-// Web Push public VAPID key. Generate this in Firebase Console > Project settings > Cloud Messaging > Web Push certificates.
-// Paste ONLY the public key here. Never put a server key or service-account private key in browser code.
-export const WEB_PUSH_VAPID_KEY = "PASTE_PUBLIC_VAPID_KEY_HERE";
