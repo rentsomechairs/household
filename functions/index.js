@@ -23,4 +23,4 @@ exports.notifyHouseholdMessage=onDocumentCreated('households/{householdId}/messa
   result.responses.forEach((r,i)=>{if(!r.success&&['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(r.error?.code))invalid.push(recipients[i].token);});
   if(invalid.length){const batch=db.batch();tokensSnap.docs.forEach(doc=>{if(invalid.includes(doc.data().token))batch.delete(doc.ref);});await batch.commit();}
 });
-exports.wavelengthAction=require('./wavelength').wavelengthAction;
+

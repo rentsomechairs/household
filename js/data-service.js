@@ -1,3 +1,4 @@
+import {runWave} from "./wave-engine.js?v=firestore1";
 import { FIREBASE_SETTINGS } from './firebase-config.js';
 import { demoData } from './demo-data.js';
 
@@ -101,7 +102,7 @@ function authorizeProfileOnDevice(uid){const map=authorizedMap();map[uid]=Date.n
 
 export const dataService={
   watchWavelength(callback,error){requireAuth();return firebase.fsMod.onSnapshot(firebase.fsMod.doc(collectionRef('games'),'wavelength'),s=>callback(s.exists()?s.data():null),error);},
-  async wavelengthAction(data){requireAuth();const m=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js');return (await m.httpsCallable(m.getFunctions(firebase.app),'wavelengthAction')(data)).data;},
+  async wavelengthAction(data){requireAuth();return runWave(firebase,householdId,data);},
   async init(){
     try{
       const ok=await initFirebase();

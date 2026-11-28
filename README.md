@@ -114,6 +114,9 @@ Add Household Hub to the Home Screen first. Open the installed Home Screen app, 
 Deploy the new callable function and rules from this folder:
 
     npm --prefix functions install
-    firebase deploy --project household-2c5e2 --only firestore:rules,functions:wavelengthAction
+    firebase deploy --project household-2c5e2 --only firestore:rules
 
 Publish the updated web files using your existing hosting workflow (or `firebase deploy --project household-2c5e2 --only hosting` if using Firebase Hosting). Cloud Functions requires Blaze billing. Existing chat function is not replaced by this targeted deploy. Each player needs a distinct signed-in Google household profile. One active game, 2–12 players; second player starts play, later arrivals participate next round. Host can edit settings; category changes apply next round and mode changes after a guess has been locked must wait until reveal. All guesses are private until reveal; the callable function stores the target in a server-only document. No game push notifications are included. The 1,000 prompts are combinations of subject and opposing descriptors (50 per category). Existing household access rules are retained; review them before public deployment.
+
+## Firestore-only game update
+Publish firestore.rules in Firebase Console and upload website files to GitHub. No game function deployment required. Game state and targets are readable by signed-in household members; the UI hides targets until reveal. Existing chat push function is unchanged and still needs its own deployment if desired.

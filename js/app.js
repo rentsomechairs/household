@@ -1,5 +1,5 @@
-import {startWave,stopWave} from './wavelength.js';
-import { dataService } from './data-service.js';
+import {startWave,stopWave} from './wavelength.js?v=firestore1';
+import { dataService } from './data-service.js?v=firestore1';
 
 let state={settings:{},events:[],lists:[],tasks:[],completions:{}};
 let currentMonth=new Date();currentMonth.setDate(1);
