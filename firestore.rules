@@ -32,10 +32,10 @@ service cloud.firestore {
       }
 
       match /games/{gameId} {
-        allow read: if signedIn() && exists(/databases/$(database)/documents/households/primary-home/members/$(request.auth.uid));
-        allow write: if signedIn() && exists(/databases/$(database)/documents/households/primary-home/members/$(request.auth.uid));
+        allow read: if signedIn();
+        allow write: if signedIn();
       }
-      match /gameSecrets/{gameId} { allow read, write: if signedIn() && exists(/databases/$(database)/documents/households/primary-home/members/$(request.auth.uid)); }
+      match /gameSecrets/{gameId} { allow read, write: if signedIn(); }
       match /messages/{messageId} {
         allow read, create: if signedIn();
         allow update, delete: if false;

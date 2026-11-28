@@ -4,9 +4,8 @@ const fail=m=>{throw new Error(m)};
 const points=d=>d<=5?4:d<=10?3:d<=15?2:d<=20?1:0;
 function settings(d){if(!Number.isInteger(d.limit)||d.limit<2||d.limit>12||!['person','online'].includes(d.mode)||!Array.isArray(d.categories)||!d.categories.length||d.categories.some(c=>!Object.hasOwn(prompts,c)))fail('Invalid settings');return {limit:d.limit,mode:d.mode,categories:[...new Set(d.categories)]};}
 function round(g,secret){const pool=g.categories.flatMap(c=>prompts[c].map(p=>({...p,category:c})));const available=pool.filter(p=>JSON.stringify(p)!==JSON.stringify(g.prompt));g.prompt=available[randomInt(available.length)];secret.target=randomInt(101);secret.guesses={};g.clue='';g.guesses={};g.results=[];g.target=null;g.roundPlayers=[...g.players];g.phase=g.players.length<2?'waiting':g.mode==='person'?'guess':'clue';}
-export async function runWave(firebase, householdId, d){
- const uid=firebase.auth.currentUser?.uid;
- if(!uid||firebase.auth.currentUser.isAnonymous)fail('Sign in with Google first');
+export async function runWave(firebase, householdId, d, uid){
+ if(!firebase.auth.currentUser||!uid)fail('Select a household profile to play');
  const {fsMod:fs,db}=firebase;
  const ref=fs.doc(db,'households',householdId,'games','wavelength');
  const priv=fs.doc(db,'households',householdId,'gameSecrets','wavelength');
