@@ -1,5 +1,7 @@
-import {startWave,stopWave} from './wavelength.js?v=profilefix2';
-import { dataService } from './data-service.js?v=profilefix2';
+import {startParty,stopParty} from './party-ui.js?v=party1';
+let selectedGame='wavelength', gameProfile=null;
+import {startWave,stopWave} from './wavelength.js?v=party1';
+import { dataService } from './data-service.js?v=party1';
 
 let state={settings:{},events:[],lists:[],tasks:[],completions:{}};
 let currentMonth=new Date();currentMonth.setDate(1);
@@ -94,7 +96,7 @@ async function loadSignedInHousehold(user){
   $('#authStatus').textContent=`Using ${label} · Shared household: ${dataService.getHouseholdId()}`;
   renderAll();
   startChat();
-  if($('#gamesView').classList.contains('active'))startWave(activeUser?.uid);
+  if($('#gamesView').classList.contains('active'))openGame();
   updateInstallUI();
 }
 
@@ -108,7 +110,7 @@ function formatTime(time){if(!time)return 'All day';const [h,m]=time.split(':');
 function dateLabel(d,opts={}){return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',...opts});}
 
 function updateGreeting(){const now=new Date();const hour=now.getHours();$('#greeting').textContent=`Good ${hour<12?'morning':hour<17?'afternoon':'evening'}`;$('#todayLabel').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});document.title=state.settings.homeTitle||'Household Hub';}
-function switchView(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id && b.closest('.bottom-nav')));if(id==='calendarView')renderCalendar();if(id==='chatView')startChat();if(id==='gamesView')startWave(activeUser?.uid);else stopWave();window.scrollTo({top:0,behavior:'smooth'});}
+function switchView(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id && b.closest('.bottom-nav')));if(id==='calendarView')renderCalendar();if(id==='chatView')startChat();if(id==='gamesView')openGame();else {stopWave();stopParty();gameProfile=null;}window.scrollTo({top:0,behavior:'smooth'});}
 
 function renderUpcoming(){const todayIso=iso(new Date());const items=state.events.filter(e=>e.date>=todayIso).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,4);$('#upcomingEvents').innerHTML=items.length?items.map(eventRow).join(''):'<p class="muted">Nothing scheduled yet.</p>';}
 function eventRow(e){const d=parseDate(e.date);return `<div class="event-row" data-event-row="${escapeHtml(e.id)}"><div class="event-date"><span>${d.toLocaleDateString([],{month:'short'})}</span>${d.getDate()}</div><div><h4>${escapeHtml(e.title)}</h4><p>${formatTime(e.time)}${e.notes?` · ${escapeHtml(e.notes)}`:''}</p></div><div class="event-menu-wrap"><button class="icon-button event-menu-button" data-event-menu="${escapeHtml(e.id)}" aria-label="Event options">⋯</button><div class="event-menu" hidden><button type="button" data-edit-event="${escapeHtml(e.id)}">Edit</button><button type="button" class="danger-text" data-delete-event="${escapeHtml(e.id)}">Delete</button></div></div></div>`;}
@@ -438,3 +440,8 @@ async function init(){
 }
 
 init();
+
+
+function openGame(){const uid=activeUser?.uid;if(gameProfile===uid&&selectedGame!=='wavelength')return;gameProfile=uid;selectGame(selectedGame);}
+function selectGame(k){selectedGame=k;stopWave();stopParty();document.getElementById('waveGame').hidden=k!=='wavelength';document.getElementById('partyGame').hidden=k==='wavelength';document.querySelectorAll('[data-game-select]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gameSelect===k)));if(k==='wavelength')startWave(activeUser?.uid);else startParty(k,activeUser?.uid);}
+document.querySelectorAll('[data-game-select]').forEach(b=>b.onclick=()=>selectGame(b.dataset.gameSelect));
