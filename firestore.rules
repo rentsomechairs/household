@@ -1,56 +1,43 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
 
-    match /households/primary-home {
-      allow read, create, update: if signedIn();
-      allow delete: if false;
+    function signedIn() {
+      return request.auth != null;
+    }
 
-      match /configuration/{documentId} {
+    // Household
+    match /households/{householdId} {
+      allow read, write: if signedIn();
+
+      // Everything under the household
+      match /{document=**} {
         allow read, write: if signedIn();
       }
+    }
 
-      // Profile names/photos must be readable before a device signs in so the
-      // profile picker can appear on new phones and the Echo Show.
-      match /members/{memberId} {
-        allow read: if true;
-        allow create, update, delete: if signedIn();
-      }
+    // Household members
+    match /members/{uid} {
+      allow read: if signedIn();
 
-      match /events/{eventId} {
-        allow read, create, update, delete: if signedIn();
-      }
-      match /tasks/{taskId} {
-        allow read, create, update, delete: if signedIn();
-      }
-      match /lists/{listId} {
-        allow read, create, update, delete: if signedIn();
-      }
-      match /completions/{completionId} {
-        allow read, create, update, delete: if signedIn();
-      }
+      // User may create/update/delete only their own member record
+      allow create, update, delete: if signedIn() && request.auth.uid == uid;
 
-      match /games/{gameId} {
-        allow read: if signedIn();
-        allow write: if signedIn();
+      match /{document=**} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
       }
-      match /gameSecrets/{gameId} { allow read, write: if signedIn(); }
-      match /messages/{messageId} {
-        allow read, create: if signedIn();
-        allow update, delete: if false;
-      }
-      match /pushTokens/{tokenId} {
-        allow read, create, update, delete: if signedIn();
-      }
+    }
 
+    // Device registrations
+    match /devices/{deviceId} {
+      allow read, write: if signedIn();
+    }
 
-      // A signed-out display may create and watch a one-time approval request.
-      // Only a signed-in Google user can approve/update it.
-      match /authRequests/{requestId} {
-        allow create, read, delete: if true;
-        allow update: if signedIn();
-      }
+    // Temporary QR authentication requests
+    match /authRequests/{requestId} {
+      allow create: if true;
+      allow read, update, delete: if true;
     }
 
     // Invite-only game rooms. An unguessable room URL is the access capability.
@@ -144,6 +131,57 @@ service cloud.firestore {
       allow update: if validUpdate();
     }
 
+    // Permanent public game lobby. Only authenticated hosts publish entries.
+    // Entries contain game type, display alias and invite ID, not household data.
+    match /partyLobby/primary-home {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['rooms'])
+        && request.resource.data.rooms is map
+        && request.resource.data.rooms.size() <= 100;
+    }
+
+    // TV browsers register a temporary discoverable screen. Household users
+    // can select an online screen and send it a read-only scoreboard ID.
+    match /partyTVs/{screenId} {
+      function validScreen() {
+        return screenId.matches('^[a-f0-9]{32}$');
+      }
+      function validData() {
+        return request.resource.data.keys().hasOnly(['name','expiresAt','displayId'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.expiresAt is int
+          && request.resource.data.displayId is string
+          && (request.resource.data.displayId == ''
+            || request.resource.data.displayId.matches('^[a-f0-9]{32}$'));
+      }
+      function validHeartbeat() {
+        return request.resource.data.expiresAt > request.time.toMillis()
+          && request.resource.data.expiresAt <= request.time.toMillis() + 360000;
+      }
+      function validAssignment() {
+        return request.resource.data.displayId == ''
+          || get(/databases/$(database)/documents/partyDisplays/$(request.resource.data.displayId)).data.expiresAt > request.time.toMillis();
+      }
+      allow get: if validScreen();
+      allow list: if signedIn();
+      allow create: if validScreen() && validData() && validHeartbeat()
+        && request.resource.data.displayId == '';
+      allow update: if validScreen() && validData() && (
+        (validHeartbeat()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','expiresAt']))
+        || (signedIn()
+          && resource.data.expiresAt > request.time.toMillis()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayId'])
+          && validAssignment())
+      );
+      allow delete: if false;
+    }
+
+    // Everything else is blocked
     match /{document=**} {
       allow read, write: if false;
     }
