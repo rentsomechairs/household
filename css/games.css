@@ -91,3 +91,8 @@ body.gp-playing{overflow:hidden!important;overscroll-behavior:none}
 
 .gp-odd-private-hint{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:#ffffff0c;border:1px solid #ffffff22;border-radius:10px}.gp-odd-private-hint b{font-size:clamp(19px,4.8vw,27px);line-height:1.15;color:var(--gp-ink);overflow-wrap:anywhere}.gp-odd-private-hint small{text-transform:uppercase}
 @media(max-height:660px){.gp-odd-private-hint{padding:5px 8px}.gp-odd-private-hint b{font-size:18px}}
+.gp-game-identity{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;border:1px solid #73968145;border-radius:12px;margin-bottom:10px}
+.gp-game-identity strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gp-accent,#236d65)}
+.gp-game-identity span{font-size:12px;color:var(--gp-muted,#667a70)}
+
+.gp-offline-notice{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:#e4ae421c;border:1px solid #e4ae4259;color:#f3ce87;font-size:12px;border-radius:10px;flex-shrink:0}.gp-offline-notice>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gp-viewport .gp-offline-notice .gp-btn{font-size:11px;min-height:28px;padding:4px 7px}
