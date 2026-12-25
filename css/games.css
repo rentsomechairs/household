@@ -36,3 +36,58 @@ body.gp-playing{overflow:hidden!important;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){.gp-viewport *{animation:none!important;transition:none!important}}
 .gp-viewport .gp-badges .gp-btn[data-value="connectTV"]{font-size:12px;font-weight:900;padding:6px 9px;min-width:36px}.gp-viewport .gp-round-details .gp-result-list>div{flex-shrink:0}.gp-viewport .gp-room-meta strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gp-viewport .gp-option-card{overflow-wrap:anywhere}.gp-viewport .gp-clue,.gp-viewport .gp-truth{flex-shrink:0}
 @media(max-width:350px){.gp-viewport .gp-session-head{gap:4px}.gp-viewport .gp-score-chip{padding:7px;font-size:12px}.gp-viewport .gp-badges{gap:4px}.gp-viewport .gp-session-head>div:first-child{gap:4px}}
+
+/* Wavelength: compact, always-visible scores and current clue giver. */
+.gp-viewport .gp-wave-stage{justify-content:center;gap:clamp(6px,1.05vh,12px)}
+.gp-wave-board{display:flex;flex-direction:column;gap:5px;flex:0 0 auto;min-width:0;border:1px solid #ffffff20;border-radius:14px;padding:9px;background:#0c162778}
+.gp-wave-role{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.gp-wave-role>div:first-child{min-width:0;flex:1}
+.gp-wave-role small{display:block;color:var(--gp-muted);font-size:10px;font-weight:700;letter-spacing:.03em}
+.gp-wave-role strong{display:block;font-size:clamp(13px,3.5vw,18px);color:var(--tile);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-wave-tools{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.gp-viewport .gp-wave-tools .gp-btn,.gp-viewport .gp-sync{font-size:11px;min-height:30px;padding:4px 7px;white-space:nowrap;border:1px solid #ffffff23;border-radius:8px}
+.gp-viewport .gp-sync{color:var(--gp-muted)}
+.gp-sync i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ecb65c;margin-right:4px;vertical-align:middle}
+.gp-sync.is-live i{background:#66dcb3;box-shadow:0 0 7px #66dcb366}
+.gp-wave-total{display:flex;gap:5px;font-size:11px;color:var(--gp-muted)}
+.gp-wave-total>span{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:1;border-radius:7px;padding:4px 7px;background:#ffffff08}
+.gp-wave-total b{font-size:14px;font-weight:850;color:var(--tile);font-variant-numeric:tabular-nums}
+.gp-wave-total .blue{background:#174e735e;color:#a9dfff}.gp-wave-total .coral{background:#66352e72;color:#ffb6a3}
+.gp-wave-total .blue b{color:#a9dfff}.gp-wave-total .coral b{color:#ffb6a3}
+.gp-wave-ranks{display:grid;grid-template-columns:repeat(var(--wave-cols),minmax(0,1fr));gap:4px}
+.gp-wave-rank{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:3px;padding:4px 6px;background:#ffffff0c;border:1px solid #ffffff16;border-radius:7px;font-size:11px;line-height:1.25;color:var(--gp-ink)}
+.gp-wave-rank>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gp-wave-rank b{color:var(--tile);font-size:12px;font-variant-numeric:tabular-nums}
+.gp-wave-rank.blue{border-color:#77bfff5c}.gp-wave-rank.coral{border-color:#ff98785c}
+.gp-wave-rank.you{background:var(--tile-pale);border-color:var(--tile)}
+.gp-wave-stage .gp-spectrum{margin:0}
+@media(max-height:660px){.gp-viewport .gp-wave-stage{gap:5px}.gp-wave-board{padding:6px;gap:3px}.gp-wave-rank{padding:3px 4px}.gp-wave-total>span{padding:2px 6px}.gp-viewport .gp-wave-tools .gp-btn,.gp-viewport .gp-sync{min-height:26px;padding:3px 5px}.gp-wave-stage .gp-target-note{margin-top:2px}}
+
+@media(max-width:480px) and (min-height:661px){.gp-wave-ranks[style="--wave-cols:4"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gp-wave-role strong{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+
+/* Odd One Out: private role cards and a no-keyboard in-person round. */
+.gp-viewport .gp-odd-secret{display:flex;flex-direction:column;gap:5px;padding:clamp(12px,2.5vh,22px);flex-shrink:0}
+.gp-odd-secret small,.gp-odd-escape .gp-role small{color:var(--gp-muted);font-size:10px;letter-spacing:.09em;font-weight:800}
+.gp-viewport .gp-odd-secret>strong{font-size:clamp(23px,6vw,36px);line-height:1.12;overflow-wrap:anywhere}
+.gp-odd-secret p b{color:var(--gp-ink);font-size:1.12em}
+.gp-odd-verbal{display:flex;flex-direction:column;gap:6px;min-width:0;flex-shrink:0}
+.gp-odd-order{list-style:none;counter-reset:speaker;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;padding:0}
+.gp-odd-order li{counter-increment:speaker;display:flex;align-items:center;gap:6px;min-width:0;padding:5px 7px;background:#ffffff0b;border:1px solid #ffffff19;border-radius:9px;font-size:12px;color:var(--gp-ink)}
+.gp-odd-order li:before{content:counter(speaker);display:grid;place-items:center;border-radius:50%;width:19px;height:19px;font-size:11px;font-weight:800;background:#ffffff13;color:var(--gp-muted);flex-shrink:0}
+.gp-odd-order li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.gp-odd-order li b{color:var(--tile);font-size:10px}
+.gp-odd-order li.you{border-color:var(--tile);background:var(--tile-pale)}
+.gp-odd-order li.you:before{background:var(--tile);color:#14272a}
+.gp-odd-vote-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;flex-shrink:0}
+.gp-viewport .gp-odd-candidate{display:flex;justify-content:flex-start;align-items:center;gap:7px;text-align:left;font-weight:750;min-width:0;min-height:44px;padding:7px 9px}
+.gp-odd-candidate>span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-odd-avatar{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#ffffff13;font-size:11px;flex-shrink:0}
+.gp-odd-candidate.selected .gp-odd-avatar{background:#ffffff27}
+.gp-odd-judge{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gp-odd-escape .gp-role{width:100%;display:flex;flex-direction:column;gap:6px}
+@media(max-height:660px){.gp-viewport .gp-odd-secret{padding:9px;gap:3px}.gp-viewport .gp-odd-secret>strong{font-size:21px}.gp-odd-order{gap:3px}.gp-odd-order li{padding:3px 5px}.gp-odd-vote-grid{gap:4px}.gp-viewport .gp-odd-candidate{min-height:36px;padding:4px 6px}}
+@media(min-width:650px){.gp-odd-order,.gp-odd-vote-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.gp-odd-private-hint{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:#ffffff0c;border:1px solid #ffffff22;border-radius:10px}.gp-odd-private-hint b{font-size:clamp(19px,4.8vw,27px);line-height:1.15;color:var(--gp-ink);overflow-wrap:anywhere}.gp-odd-private-hint small{text-transform:uppercase}
+@media(max-height:660px){.gp-odd-private-hint{padding:5px 8px}.gp-odd-private-hint b{font-size:18px}}
