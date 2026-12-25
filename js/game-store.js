@@ -1,4 +1,4 @@
-import {makeGame,reduceGame} from './game-engine.js?v=party6';
+import {makeGame,reduceGame} from './game-engine.js?v=party7';
 import {projectTV} from './tv-view.js?v=party6';
 const makeId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 export const newGuestId=()=> 'g-'+makeId();
@@ -7,7 +7,7 @@ export const validRoom=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 export async function hubActor(profile){
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('household-party:'+profile.uid));
  const id='h-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
- return {id,name:profile.nickname||profile.name||profile.displayName||'Player',guest:false};
+ return {id,name:'',guest:false};
 }
 export function makeRoomStore(fs,db,auth,householdId){
  const roomRef=id=>{if(!validRoom(id))throw Error('Invalid game invite.');return fs.doc(db,'partyRooms',id);};
@@ -16,6 +16,7 @@ export function makeRoomStore(fs,db,auth,householdId){
  const index=householdId?fs.doc(db,'households',householdId,'games','party-room-index-v3'):null;
  const legacy=householdId?fs.doc(db,'households',householdId,'games','party-active-v2'):null;
  const publicLobby=fs.doc(db,'partyLobby','primary-home');
+ const nicknameRef=id=>{if(!index||!auth?.currentUser||!/^h-[a-f0-9]{32}$/.test(id))throw Error('Select a household profile first.');return fs.doc(db,'households',householdId,'gameProfiles',id);};
  const screenRef=id=>{if(!validRoom(id))throw Error('Invalid TV ID.');return fs.doc(db,'partyTVs',id);};
  const fresh=rooms=>Object.fromEntries(Object.entries(rooms||{}).filter(([k,v])=>validRoom(k)&&v.expiresAt>Date.now()));
  const summary=(id,room,state)=>({roomId:id,expiresAt:room.expiresAt,createdAt:room.createdAt,kind:state.kind,displayId:room.displayId||'',host:state.players.find(p=>p.id===state.host)?.name||'Host'});
@@ -27,6 +28,40 @@ export function makeRoomStore(fs,db,auth,householdId){
  };
  const syncDisplay=(tx,room,state)=>tx.set(displayRef(room.displayId),{expiresAt:room.expiresAt,view:projectTV(state)});
  return {
+  async getNickname(actorId){
+   const doc=await fs.getDocFromServer(nicknameRef(actorId));return String(doc.data()?.nickname||'').trim().slice(0,32);
+  },
+  async renameActiveRooms(actor,name){
+   if(!index||!auth?.currentUser)return [];
+   const [active,previous]=await Promise.all([fs.getDocFromServer(index),fs.getDocFromServer(legacy)]);
+   const rooms=fresh(active.data()?.rooms),old=previous.data();
+   if(old?.roomId&&old.expiresAt>Date.now()&&validRoom(old.roomId))rooms[old.roomId]=old;
+   const failures=[];
+   for(const id of Object.keys(rooms)){
+    try{
+     const room=await this.fetchRoom(id),member=room?.state?.players.find(p=>p.id===actor.id);
+     if(member&&(member.name!==name||(room.state.host===actor.id&&rooms[id].host!==name))&&room.state.phase!=='ended')await this.action(id,{...actor,name},{type:'rename',value:name});
+    }catch(e){failures.push(id);}
+   }
+   return failures;
+  },
+  async saveNickname(actor,name){
+   name=String(name||'').trim().slice(0,32);if(!name)throw Error('Enter a game nickname.');
+   await fs.runTransaction(db,async tx=>{tx.set(nicknameRef(actor.id),{nickname:name});});
+   let failures=[];try{failures=await this.renameActiveRooms(actor,name);}catch{failures=['active games'];}
+   return {name,failures};
+  },
+  async touchPresence(id,actor){
+   if(!actor?.guest)return false;
+   const ref=roomRef(id);
+   return fs.runTransaction(db,async tx=>{
+    const room=(await tx.get(ref)).data(),g=room?.state;
+    if(!g||room.expiresAt<=Date.now()||['ended','complete'].includes(g.phase)||!g.players.some(p=>p.id===actor.id&&p.guest))return false;
+    const now=Date.now(),last=g.presence?.[actor.id]||0;
+    if(now-last>=15000)tx.update(ref,{state:{...g,presence:{...g.presence,[actor.id]:now}}});
+    return true;
+   });
+  },
   watchActive(cb,err){
    if(!index)throw Error('Household access required.');
    let rooms={},old=null;
@@ -111,12 +146,13 @@ export function makeRoomStore(fs,db,auth,householdId){
    const ref=roomRef(id);
    return fs.runTransaction(db,async tx=>{
     const room=(await tx.get(ref)).data();if(!room||room.expiresAt<=Date.now())throw Error('This invitation has expired.');
-    let rooms,old,publicRooms;const updatePublic=index&&['settings','end','next'].includes(action.type);if(updatePublic)publicRooms=(await tx.get(publicLobby)).data()?.rooms||{};if(action.type==='end'&&index){rooms=fresh((await tx.get(index)).data()?.rooms);old=(await tx.get(legacy)).data();}
+    let rooms,old,publicRooms;const renameHost=action.type==='rename'&&room.state.host===actor.id;const updatePublic=index&&(['settings','end','next'].includes(action.type)||renameHost);if(updatePublic)publicRooms=(await tx.get(publicLobby)).data()?.rooms||{};if(index&&(action.type==='end'||renameHost)){rooms=fresh((await tx.get(index)).data()?.rooms);old=(await tx.get(legacy)).data();}
     const state=reduceGame(room.state,actor,action);
     if(JSON.stringify(state)!==JSON.stringify(room.state)){
      tx.update(ref,{state});if(room.displayId)syncDisplay(tx,room,state);
     }
     if(updatePublic){const next=publicEntries(publicRooms,id,room,state);if(JSON.stringify(next)!==JSON.stringify(publicRooms))tx.set(publicLobby,{rooms:next});}
+    if(renameHost&&index){const name=state.players.find(p=>p.id===actor.id)?.name;if(rooms[id]&&name&&rooms[id].host!==name){rooms[id]={...rooms[id],host:name};tx.set(index,{rooms});}if(old?.roomId===id&&name&&old.host!==name)tx.set(legacy,{...old,host:name});}
     if(action.type==='end'&&index){delete rooms[id];tx.set(index,{rooms});if(old?.roomId===id)tx.set(legacy,{roomId:null,expiresAt:0,kind:'',host:''});}
     return state;
    });

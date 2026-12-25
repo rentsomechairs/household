@@ -1,7 +1,7 @@
 import {projectTV,renderTV} from './tv-view.js?v=party6';
 import {games,wavePrompts} from './game-content.js?v=party6';
-import {makeGame,reduceGame,ready,guessers,pointFor,canReroll,spokenOdd,oddHint,oddJudge} from './game-engine.js?v=party6';
-import {newGuestId} from './game-store.js?v=party6';
+import {makeGame,reduceGame,ready,guessers,pointFor,canReroll,spokenOdd,oddHint,oddJudge} from './game-engine.js?v=party7';
+import {newGuestId,validRoom} from './game-store.js?v=party7';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const count=(o)=>Object.keys(o||{}).length;
@@ -15,15 +15,40 @@ const cfgDefaults=kind=>({limit:kind==='wavelength'?2:8,roundLimit:0,format:'cas
 function initials(s){return s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();}
 const formatScore=x=>Number.isInteger(x)?String(x):Number(x).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
 function stageBadge(g){return `<span class="gp-pill">${g.phase==='lobby'?'Lobby':g.phase==='complete'?'Finished':`Round ${g.round}${g.config.roundLimit?' / '+g.config.roundLimit:''}`}</span><span class="gp-pill ${g.phase==='result'?'gold':''}">${headings[g.phase]||'In play'}</span>`;}
+// Per-room recovery keys survive a browser/tab close. Read legacy tab keys once
+// so existing guests can upgrade without losing their current seats.
+const SEATS_KEY='hh-party-seats-v1';
+const safeGet=(key,session=false)=>{try{return (session?globalThis.sessionStorage:globalThis.localStorage)?.getItem(key)||'';}catch{return '';}};
+const safeSet=(key,value,session=false)=>{try{(session?globalThis.sessionStorage:globalThis.localStorage)?.setItem(key,value);return true;}catch{return false;}};
+const seatMap=()=>{try{const v=JSON.parse(safeGet(SEATS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}};
+const validGuest=a=>a&&/^g-[a-f0-9]{32}$/.test(a.id)&&typeof a.name==='string'&&a.guest===true;
+const readSeat=id=>{
+ if(!validRoom(id))return null;
+ const row=seatMap()[id];if(validGuest(row)&&(!row.expiresAt||row.expiresAt>Date.now()))return row;
+ try{const a=JSON.parse(safeGet('hh-party-'+id,true)||'null');if(validGuest(a))return a;}catch{}
+ return null;
+};
+const storeSeat=(id,actor,info={})=>{
+ if(!validRoom(id)||!validGuest(actor))return;
+ const rows=seatMap();for(const [k,v] of Object.entries(rows))if(v.expiresAt&&v.expiresAt<=Date.now())delete rows[k];
+ rows[id]={...(rows[id]?.id===actor.id?rows[id]:{}),id:actor.id,name:actor.name,guest:true,...info};
+ safeSet(SEATS_KEY,JSON.stringify(rows));safeSet('hh-party-'+id,JSON.stringify({id:actor.id,name:actor.name,guest:true}),true);
+};
+const forgetSeat=id=>{const rows=seatMap();delete rows[id];safeSet(SEATS_KEY,JSON.stringify(rows));safeSet('hh-party-'+id,'null',true);};
+const savedName=()=>safeGet('hh-party-name')||safeGet('hh-party-name',true);
+const rememberName=name=>{safeSet('hh-party-name',name);safeSet('hh-party-name',name,true);};
+const guestStatus=(g,p)=>{const last=g.presence?.[p.id];return !last?'Connection unknown':Date.now()-last>100000?'Offline · seat reserved':'Online';};
+const presenceKey=g=>g?g.players.filter(p=>p.guest).map(p=>p.id+':'+guestStatus(g,p)).join('|'):'';
+const stateWithoutPresence=g=>{const {presence,...rest}=g;return JSON.stringify(rest);};
 export class PartyUI{
  constructor(root,{store=null,actor=null,guest=false,localOnly=false,roomId=null}={}){
-  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?(roomId?'session':'guest-lobby'):'library';this.active=[];this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||'You';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';this.sessionTab='play';this.page=0;this.settingsPage='general';this.detailMode='points';this.screens=[];this.screenStop=null;this.synced=new Set();this.pendingGuest=false;this.copyURL='';this.snapshotSequence=0;this.syncState='connecting';this.syncPending=null;this.syncTimer=null;this.listenerFailed=false;this.watchGeneration=0;
+  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?(roomId?'session':'guest-lobby'):(!localOnly&&store?.saveNickname&&!actor?.name?'nickname':'library');this.active=[];this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||(localOnly?'You':'');this.savedGameName=actor?.name||'';this.nicknameReturn='library';this.roomMeta=null;this.lastPresenceBeat=0;this.presencePending=null;this.presenceKey='';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';this.sessionTab='play';this.page=0;this.settingsPage='general';this.detailMode='points';this.screens=[];this.screenStop=null;this.synced=new Set();this.pendingGuest=false;this.copyURL='';this.snapshotSequence=0;this.syncState='connecting';this.syncPending=null;this.syncTimer=null;this.listenerFailed=false;this.watchGeneration=0;
   this.root.addEventListener('click',this.onClick=e=>{const el=e.target.closest('[data-act]');if(el&&this.root.contains(el)&&!el.disabled)this.act(el.dataset.act,el.dataset.value);});
   this.root.addEventListener('input',this.onInput=e=>{if(e.target.id==='gpDraft')this.draft=e.target.value;if(e.target.id==='gpGuestName')this.guestName=e.target.value;if(e.target.id==='gpGameName')this.gameName=e.target.value;if(e.target.id==='gpSlider'){this.guess=Number(e.target.value);const v=this.root.querySelector('#gpGuessValue');if(v)v.textContent=this.guess;}});
   this.root.addEventListener('change',this.onChange=e=>{if(e.target.id==='gpSimPlayer'){this.act('switch',e.target.value);return;}const k=e.target.dataset.config;if(!k)return;this.config[k]=['limit','roundLimit','testPlayers'].includes(k)?Number(e.target.value):k==='guestOpen'?e.target.checked:e.target.value;if(k==='format'&&this.config.format==='team'){this.config.limit=Math.max(4,this.config.limit);this.config.testPlayers=Math.max(4,this.config.testPlayers);}if(k==='limit')this.config.testPlayers=Math.min(this.config.testPlayers,this.config.limit);this.render();});
-  if(this.guest){try{this.guestName=this.guestName||sessionStorage.getItem('hh-party-name')||'';}catch{}if(roomId)this.connect(roomId);try{this.activeStop=this.store.watchLobby(p=>{this.active=p||[];if(this.screen==='guest-lobby')this.render();},e=>{this.error='Lobby unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
+  if(this.guest){try{this.guestName=this.guestName||savedName();}catch{}if(roomId)this.connect(roomId);else this.validateSavedSeats();try{this.activeStop=this.store.watchLobby(p=>{this.active=p||[];if(this.screen==='guest-lobby')this.render();},e=>{this.error='Lobby unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
   else if(this.store){try{this.activeStop=this.store.watchActive(p=>{if(this.disposed)return;this.active=p||[];if(this.screen==='library'||this.screen==='setup')this.render();for(const r of this.active){if(this.synced.has(r.roomId))continue;this.synced.add(r.roomId);this.store.publishRoom?.(r.roomId,this.actor).catch(e=>console.warn('Lobby sync',e.message));}},e=>{this.error='Live games unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
-  this.resumeSync=()=>{if(!document.hidden)this.syncLive();};document.addEventListener?.('visibilitychange',this.resumeSync);globalThis.addEventListener?.('online',this.resumeSync);globalThis.addEventListener?.('focus',this.resumeSync);this.offlineSync=()=>{if(this.screen==='session'&&!this.test){this.syncState='reconnecting';this.render();}};globalThis.addEventListener?.('offline',this.offlineSync);
+  this.resumeSync=()=>{if(!document.hidden){this.syncLive();this.heartbeat();if(this.guest&&this.screen==='guest-lobby')this.validateSavedSeats();}};document.addEventListener?.('visibilitychange',this.resumeSync);globalThis.addEventListener?.('online',this.resumeSync);globalThis.addEventListener?.('focus',this.resumeSync);this.offlineSync=()=>{if(this.screen==='session'&&!this.test){this.syncState='reconnecting';this.render();}};globalThis.addEventListener?.('offline',this.offlineSync);
   this.viewportUpdate=()=>{const vv=globalThis.visualViewport;if(vv&&this.root.style)this.root.style.setProperty('--gp-viewport-height',vv.height+'px');this.fitPanel();};globalThis.visualViewport?.addEventListener('resize',this.viewportUpdate);this.viewportUpdate();
   this.render();
  }
@@ -31,26 +56,52 @@ export class PartyUI{
  clearDraft(){this.draft='';this.guess=50;this.choice='';}
  receive(g,force=false){
   if(g&&this.game&&!this.test&&(Number(g.revision)||0)<(Number(this.game.revision)||0))return;
-  if(!force&&g&&this.game&&JSON.stringify(g)===JSON.stringify(this.game))return;
+  const nextPresence=presenceKey(g);
+  if(!force&&g&&this.game&&stateWithoutPresence(g)===stateWithoutPresence(this.game)&&nextPresence===this.presenceKey){this.game=g;return;}
+  this.presenceKey=nextPresence;
   const key=g?g.round+':'+g.phase+':'+(g.prompt?.key||''):'';
   if(this.phaseKey!==key){this.clearDraft();this.phaseKey=key;this.page=0;if(!['settings','connectTV','tvPreview'].includes(this.sessionTab))this.sessionTab='play';}
   this.game=g;
   if(g)this.kind=g.kind;
   this.render();
  }
- stopSync(){clearInterval(this.syncTimer);this.syncTimer=null;this.syncPending=null;}
+ stopSync(){clearInterval(this.syncTimer);this.syncTimer=null;this.syncPending=null;this.presencePending=null;this.lastPresenceBeat=0;}
  isCurrentRoom(id,version){return !this.disposed&&this.screen==='session'&&!this.test&&this.roomId===id&&this.listenerVersion===version;}
+ seatInfo(room,joined=true){return {joined,expiresAt:room.expiresAt,kind:room.state.kind,host:player(room.state,room.state.host)?.name||'Host'};}
+ async validateSavedSeats(){
+  if(!this.store?.fetchRoom||this.validatingSeats)return;
+  this.validatingSeats=true;
+  try{for(const [id,seat] of Object.entries(seatMap())){
+   if(!validRoom(id)||!validGuest(seat)||seat.expiresAt<=Date.now()){if(seat.expiresAt&&seat.expiresAt<=Date.now())forgetSeat(id);continue;}
+   try{const r=await this.store.fetchRoom(id);if(this.disposed||this.screen!=='guest-lobby')break;if(!r||['ended','complete'].includes(r.state.phase)||(!player(r.state,seat.id)&&seat.joined)){if(readSeat(id)?.id===seat.id)forgetSeat(id);}else if(player(r.state,seat.id)&&readSeat(id)?.id===seat.id)storeSeat(id,seat,this.seatInfo(r));}catch{}
+  }}finally{this.validatingSeats=false;if(!this.disposed&&this.screen==='guest-lobby')this.render();}
+ }
+ async heartbeat(){
+  if(this.disposed||this.test||!this.guest||this.screen!=='session'||document.hidden||!this.store?.touchPresence||!this.game||!player(this.game,this.actor?.id)||['complete','ended'].includes(this.game.phase)||this.presencePending||Date.now()-this.lastPresenceBeat<30000)return;
+  const id=this.roomId,version=this.listenerVersion,token={};this.presencePending=token;this.lastPresenceBeat=Date.now();
+  try{await this.store.touchPresence(id,this.actor);}catch{if(this.isCurrentRoom(id,version))this.lastPresenceBeat=0;}
+  finally{if(this.presencePending===token)this.presencePending=null;}
+ }
+ tickRoom(){
+  const key=presenceKey(this.game);if(key!==this.presenceKey){this.presenceKey=key;if(this.sessionTab==='scores'||this.actor?.id===this.game?.host&&this.sessionTab==='play')this.render();}
+  this.heartbeat();this.syncLive();
+ }
  applyRoom(room){
-  const changed=this.syncState!=='live';
-  this.syncState='live';
-  if(!room){this.error='This invitation no longer exists.';this.receive(null,true);return;}
-  const displayChanged=this.displayId!==(room.displayId||null);
-  this.displayId=room.displayId||null;
+  if(room?.state&&this.game&&(Number(room.state.revision)||0)<(Number(this.game.revision)||0))return;
+  const changed=this.syncState!=='live';this.syncState='live';
+  if(!room){this.error='This invitation no longer exists.';if(this.guest)forgetSeat(this.roomId);this.receive(null,true);return;}
+  const displayChanged=this.displayId!==(room.displayId||null);this.displayId=room.displayId||null;this.roomMeta=room;
   if(!this.game)this.error='';
   this.receive(room.state,changed||displayChanged);
-  if(this.guest&&this.pendingGuest){
-   this.pendingGuest=false;
-   if(!player(room.state,this.actor?.id)&&room.state.config.guestOpen&&room.state.players.length<room.state.config.limit&&!['ended','complete'].includes(room.state.phase))this.act('joinGuest');
+  if(this.guest){
+   const member=player(room.state,this.actor?.id),closed=['complete','ended'].includes(room.state.phase);
+   if(closed)forgetSeat(this.roomId);
+   else if(member&&validGuest(this.actor)){this.actor={...this.actor,name:member.name};storeSeat(this.roomId,this.actor,this.seatInfo(room));rememberName(member.name);this.heartbeat();}
+   else if(this.actor&&readSeat(this.roomId)?.joined){forgetSeat(this.roomId);}
+   if(this.pendingGuest){
+    this.pendingGuest=false;
+    if(!member&&!closed&&room.state.config.guestOpen&&room.state.players.length<room.state.config.limit)this.act('joinGuest');
+   }
   }
  }
  attachRoomWatch(id,version){
@@ -76,13 +127,28 @@ export class PartyUI{
  }
  connect(id){
   this.stopSync();this.roomStop?.();this.roomStop=null;const version=++this.listenerVersion;this.roomId=id;
-  if(this.guest){this.actor=null;try{this.actor=JSON.parse(sessionStorage.getItem('hh-party-'+id)||'null');}catch{}}
-  this.game=null;this.sessionTab='play';this.page=0;this.displayId=null;this.showTV=false;this.screen='session';this.test=false;this.error='';this.settingsOpen=false;this.phaseKey='';this.snapshotSequence=0;this.syncState='connecting';
+  if(this.guest){const seat=readSeat(id);this.actor=seat?{id:seat.id,name:seat.name,guest:true}:null;if(seat&&!this.guestName)this.guestName=seat.name;}
+  this.game=null;this.sessionTab='play';this.page=0;this.displayId=null;this.roomMeta=null;this.showTV=false;this.screen='session';this.test=false;this.error='';this.settingsOpen=false;this.phaseKey='';this.snapshotSequence=0;this.syncState='connecting';
   this.attachRoomWatch(id,version);
-  if(this.store?.fetchRoom){this.syncTimer=setInterval(()=>this.syncLive(),15000);this.syncTimer.unref?.();}
+  if(this.store?.fetchRoom){this.syncTimer=setInterval(()=>this.tickRoom(),15000);this.syncTimer.unref?.();}
   this.render();
  }
+ nicknamePanel(){return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game nickname</h2><p>Choose the name people will see in games, on the scoreboards and on TV.</p></div></div><div class="gp-panel"><h3>Your game identity</h3>${field('Game nickname',`<input id="gpGameName" maxlength="32" autocomplete="nickname" placeholder="Enter your game nickname" value="${esc(this.gameName)}">`)}<p class="gp-muted">This is separate from your household profile and is saved for future games.</p>${button('saveNickname','Save game nickname')}${this.savedGameName?button('back','Back to games','ghost'):''}</div>`;}
+ gameNameField(){
+  if(this.savedGameName&&!this.localOnly)return `<div class="gp-room-meta gp-game-identity"><span>Playing as</span><strong>${esc(this.savedGameName)}</strong></div>`;
+  return field('Your game nickname',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Enter your game nickname">`);
+ }
+ async persistNickname(){
+  const name=this.gameName.trim().slice(0,32);if(!name)throw Error('Enter a game nickname.');
+  const result=this.store?.saveNickname?await this.store.saveNickname(this.homeActor,name):{name,failures:[]};
+  this.savedGameName=result.name;this.gameName=result.name;
+  if(this.homeActor){this.homeActor={...this.homeActor,name:result.name};this.actor=this.homeActor;}
+  if(result.failures?.length)this.say='Nickname saved. Some existing rooms could not be renamed; new games use your nickname.';
+  else this.say='Game nickname saved.';
+  return result.name;
+ }
  library(){const active=this.active.filter(a=>a.expiresAt>Date.now());return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a game, invite your people, and play together.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div>
+  ${!this.localOnly?'<div class="gp-lobby-invite"><div><strong>Game nickname</strong><small>'+esc(this.savedGameName||'Not set')+'</small></div>'+button('nickname','Edit','secondary')+'</div>':''}
  ${active.length?`<div class="gp-library-head"><h3>Active rooms</h3><span>Join or resume a game</span></div><div class="gp-room-list">${active.map(a=>`<div class="gp-active"><div><span class="gp-live-dot"></span> Active room <strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>Hosted by ${esc(a.host)}</small></div>${button('resume','Open room','secondary',a.roomId)}</div>`).join('')}</div>`:''}
  ${!this.localOnly?`<div class="gp-lobby-invite"><div><strong>Guest lobby</strong><small>One permanent link for all open games.</small></div>${button('share','Copy lobby link','secondary')}</div>`:''}<div class="gp-library-head"><h3>All games</h3></div>
  <div class="gp-library">${Object.entries(games).map(([k,v])=>`<button type="button" class="gp-game-tile ${v.theme}" data-act="select" data-value="${k}"><div class="gp-game-art"><b>${v.icon}</b><span class="gp-art-ring"></span><span class="gp-art-dot"></span></div><div class="gp-game-copy"><small>${v.tag} · ${v.min}–12 players</small><strong>${v.title}</strong><p>${v.description}</p><span class="gp-open">Play game <span>↗</span></span></div></button>`).join('')}</div>
@@ -96,7 +162,7 @@ export class PartyUI{
   </div>
   ${kind==='wavelength'?`<div class="gp-cat-head"><div><h4>Prompt categories</h4><small>${c.categories.length} selected · ${c.categories.length*50} prompts</small></div><div>${button('allCats','All','slim')}${button('noCats','None','slim')}</div></div><div class="gp-cats">${Object.keys(wavePrompts).map((name,i)=>`<button type="button" data-act="category" data-value="${esc(name)}" class="${c.categories.includes(name)?'on':''}" aria-pressed="${c.categories.includes(name)}"><span>${['☀','♨','♧','❋','▷','♡','⌂','✈','▤','⌘','⚡','♫','◇','☁','☆','✦','$','◎','↔','❖'][i]}</span><strong>${esc(name)}</strong><small>50 prompts</small></button>`).join('')}</div>`:''}
   ${!this.test&&!this.localOnly?'<label class="gp-check"><input type="checkbox" data-config="guestOpen" '+(c.guestOpen?'checked':'')+'> Allow new guests with the invite link</label>':''}`;}
- setup(){const m=games[this.kind],min=this.config.format==='team'?4:m.min;return `<div class="gp-setup ${m.theme}"><div class="gp-setup-top">${button('back','← All games','ghost')}<span class="gp-pill">${m.min}–12 players</span></div><div class="gp-setup-title"><span class="gp-emblem">${m.icon}</span><div><h2>${m.title}</h2><p>${m.how}</p></div></div><div class="gp-panel"><h3>Game settings</h3>${field('Your game name',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Name shown in this game">`)}${this.configFields()}<div class="gp-launch-actions">${!this.localOnly?button('create','Create new room','primary'):''}</div></div><div class="gp-panel gp-test-panel"><div><h3>Test mode</h3><p>No other players or Firebase needed. Switch between simulated players to check every role.</p></div><div class="gp-test-start">${field('Simulated players',select('testPlayers',numericOpts(min,Math.max(min,this.config.limit)),Math.max(min,this.config.testPlayers)))}${button('test','Launch test','secondary')}</div></div></div>`;}
+ setup(){const m=games[this.kind],min=this.config.format==='team'?4:m.min;return `<div class="gp-setup ${m.theme}"><div class="gp-setup-top">${button('back','← All games','ghost')}<span class="gp-pill">${m.min}–12 players</span></div><div class="gp-setup-title"><span class="gp-emblem">${m.icon}</span><div><h2>${m.title}</h2><p>${m.how}</p></div></div><div class="gp-panel"><h3>Game settings</h3>${this.gameNameField()}${this.configFields()}<div class="gp-launch-actions">${!this.localOnly?button('create','Create new room','primary'):''}</div></div><div class="gp-panel gp-test-panel"><div><h3>Test mode</h3><p>No other players or Firebase needed. Switch between simulated players to check every role.</p></div><div class="gp-test-start">${field('Simulated players',select('testPlayers',numericOpts(min,Math.max(min,this.config.limit)),Math.max(min,this.config.testPlayers)))}${button('test','Launch test','secondary')}</div></div></div>`;}
  session(){
   const g=this.game,a=this.actor;
   if(!g)return `<div class="gp-session gp-wait-screen"><div class="gp-session-head">${button('back',this.guest?'← Lobby':'← Games','ghost')}</div><div class="gp-stage gp-center"><div class="gp-emblem">✦</div><h2>${this.error?'Room unavailable':'Connecting…'}</h2><p>${this.error?'Check your connection or choose another game from the lobby.':'Waiting for the game room.'}</p>${this.syncButton()}</div></div>`;
@@ -108,7 +174,7 @@ export class PartyUI{
   if(!member){
    const text=`${g.players.length} of ${g.config.limit} players · ${g.phase==='lobby'?'Waiting to start':'Game in progress'}`;
    const closed=g.phase==='complete'||g.phase==='ended'||(this.guest&&!g.config.guestOpen);
-   return h+`<div class="gp-stage gp-center"><div class="gp-emblem">${meta.icon}</div><h2>Join ${meta.title}</h2><p>${text}</p>${closed?'<p>This room is not accepting new players.</p>':this.guest?field('Your display name',`<input id="gpGuestName" autocomplete="nickname" maxlength="32" value="${esc(this.guestName)}" placeholder="Enter your name">`)+button('joinGuest','Join game','primary','',g.players.length>=g.config.limit):field('Your game name',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Name shown in this game">`)+button('join','Join game','primary','',g.players.length>=g.config.limit)}</div></div>`;
+   return h+`<div class="gp-stage gp-center"><div class="gp-emblem">${meta.icon}</div><h2>Join ${meta.title}</h2><p>${text}</p>${!closed&&g.players.length>=g.config.limit&&this.guest?'<p class="gp-muted">Room full. Reopen using the browser you originally joined with, or ask the host to remove an abandoned seat.</p>':''}${closed?'<p>This room is not accepting new players.</p>':this.guest?field('Your display name',`<input id="gpGuestName" autocomplete="nickname" maxlength="32" value="${esc(this.guestName)}" placeholder="Enter your name">`)+button('joinGuest','Join game','primary','',g.players.length>=g.config.limit):this.gameNameField()+button('join','Join game','primary','',g.players.length>=g.config.limit)}</div></div>`;
   }
   let body='';
   if(tab==='scores')body=this.roster(g,p);
@@ -117,14 +183,16 @@ export class PartyUI{
   else if(tab==='connectTV')body=this.tvPanel(g);
   else if(tab==='tvPreview'&&this.test)body=`<div class="gp-tv-preview-area">${renderTV(projectTV(g),{preview:true,animate:g.phase==='result'||g.phase==='complete'})}</div>`;
   else if(tab==='round'&&['result','complete'].includes(g.phase))body=this.roundDetails(g);
-  else body=`<div class="gp-stage gp-play-stage ${g.kind==='wavelength'?'gp-wave-stage':''}">${g.kind==='wavelength'?this.waveBoard(g,p):''}${this.stage(g,p,host,active)}</div>`;
+  else body=`<div class="gp-stage gp-play-stage ${g.kind==='wavelength'?'gp-wave-stage':''}">${host&&!this.test?this.offlineNotice(g):''}${g.kind==='wavelength'?this.waveBoard(g,p):''}${this.stage(g,p,host,active)}</div>`;
   const tabs=[['play','▷','Play'],['scores','★','Scores'],['room','⚙','Room']];
   h+=`<div class="gp-session-body">${body}</div><nav class="gp-game-nav" aria-label="Game panels">${tabs.map(([k,i,l])=>`<button type="button" class="${tab===k||(k==='scores'&&tab==='round')||(k==='room'&&['settings','connectTV'].includes(tab))?'on':''}" data-act="tab" data-value="${k}"><b>${i}</b><span>${l}</span></button>`).join('')}</nav></div>`;
   return h;
  }
  guestLobby(){
-  const rooms=this.active.filter(x=>x.expiresAt>Date.now());
-  return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a live game and join the fun.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div><div class="gp-panel"><h3>Your name</h3>${field('Display name',`<input id="gpGuestName" autocomplete="nickname" maxlength="32" value="${esc(this.guestName)}" placeholder="Enter your name">`)}</div><div class="gp-library-head"><h3>Active games</h3><span>${rooms.length} rooms</span></div>${rooms.length?`<div class="gp-room-list">${rooms.map(a=>`<div class="gp-active ${games[a.kind]?.theme||'wave'}"><div><span class="gp-live-dot"></span> <strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>Hosted by ${esc(a.host)}${a.players!=null?' · '+a.players+'/'+a.limit+' players':''}${a.phase&&a.phase!=='lobby'?' · In progress':''}</small></div>${button('guestOpen',a.players!=null&&a.players>=a.limit?'Open room':'Join','primary',a.roomId)}</div>`).join('')}</div>`:'<div class="gp-panel gp-center"><div class="gp-emblem">✦</div><h3>No games yet</h3><p>Ask your host to start a game. New rooms appear here automatically.</p></div>'}`;
+  const rooms=this.active.filter(x=>x.expiresAt>Date.now()),saved=Object.entries(seatMap()).filter(([id,a])=>validRoom(id)&&validGuest(a)&&a.joined&&a.expiresAt>Date.now());
+  const extra=saved.filter(([id])=>!rooms.some(r=>r.roomId===id)).map(([id,a])=>({roomId:id,kind:a.kind,host:a.host,expiresAt:a.expiresAt}));
+  const all=[...rooms,...extra].sort((a,b)=>Number(!!readSeat(b.roomId))-Number(!!readSeat(a.roomId)));
+  return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a live game and join the fun.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div><div class="gp-panel"><h3>Your name</h3>${field('Display name',`<input id="gpGuestName" autocomplete="nickname" maxlength="32" value="${esc(this.guestName)}" placeholder="Enter your name">`)}<p class="gp-muted">Your seats are saved in this browser so you can return after closing it.</p></div><div class="gp-library-head"><h3>Active games</h3><span>${all.length} rooms</span></div>${all.length?`<div class="gp-room-list">${all.map(a=>{const seat=readSeat(a.roomId);return `<div class="gp-active ${games[a.kind]?.theme||'wave'}"><div><span class="gp-live-dot"></span> <strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>Hosted by ${esc(a.host||'Host')}${a.players!=null?' · '+a.players+'/'+a.limit+' players':''}${a.phase&&a.phase!=='lobby'?' · In progress':''}${seat?.joined?' · Your saved seat':''}</small></div>${button('guestOpen',seat?'Rejoin':a.players!=null&&a.players>=a.limit?'Open room':'Join','primary',a.roomId)}</div>`;}).join('')}</div>`:'<div class="gp-panel gp-center"><div class="gp-emblem">✦</div><h3>No games yet</h3><p>Ask your host to start a game. New rooms appear here automatically.</p></div>'}`;
  }
  pager(total,size=4){
   const pages=Math.max(1,Math.ceil(total/size)),page=Math.min(this.page,pages-1);
@@ -164,7 +232,12 @@ export class PartyUI{
   const all=[...g.players].sort((a,b)=>g.phase==='lobby'?0:b.score-a.score);
   return `<div class="gp-roster-panel"><h2>Scores</h2><div class="gp-roster-head"><strong>${g.players.length}/${g.config.limit} players</strong><span>${g.phase==='lobby'?'Waiting room':team?'Team scores':'Leaderboard'}</span></div>
   ${team?`<div class="gp-team-scores"><div class="blue">Blue <b>${formatScore(g.teamScores[0])}</b></div><div class="coral">Coral <b>${formatScore(g.teamScores[1])}</b></div></div>`:g.kind==='wavelength'?'<div class="gp-total">Combined score <strong>'+g.teamPoints+'</strong></div>':''}
-  <div class="gp-roster">${this.slice(all,6).map(x=>`<div class="gp-person ${x.id===p.id?'you':''}"><span class="gp-avatar ${team?(x.team?'coral':'blue'):''}">${esc(initials(x.name))}</span><div><strong>${esc(x.name)}${x.id===p.id?' (you)':''}</strong><small>${[x.id===g.host?'Host':null,x.guest?'Guest':null,g.giver===x.id&&g.phase!=='lobby'?'Clue giver':null,team?(x.team?'Coral':'Blue'):null,!g.roundPlayers.includes(x.id)&&g.phase!=='lobby'&&!['result','complete'].includes(g.phase)?'Next round':null].filter(Boolean).join(' · ')||'Player'}</small></div><b>${formatScore(x.score)}</b>${host&&g.phase==='lobby'&&team?button('team','⇄','slim',x.id):''}${host&&x.id!==g.host&&['lobby','result'].includes(g.phase)?button('remove','×','slim',x.id):''}</div>`).join('')}</div>${this.pager(all.length,6)}${['result','complete'].includes(g.phase)?button('tab','Round details','secondary','round'):''}</div>`;
+  <div class="gp-roster">${this.slice(all,6).map(x=>`<div class="gp-person ${x.id===p.id?'you':''}"><span class="gp-avatar ${team?(x.team?'coral':'blue'):''}">${esc(initials(x.name))}</span><div><strong>${esc(x.name)}${x.id===p.id?' (you)':''}</strong><small>${[x.id===g.host?'Host':null,x.guest?(this.test?'Guest':guestStatus(g,x)):null,g.giver===x.id&&g.phase!=='lobby'?'Clue giver':null,team?(x.team?'Coral':'Blue'):null,!g.roundPlayers.includes(x.id)&&g.phase!=='lobby'&&!['result','complete'].includes(g.phase)?'Next round':null].filter(Boolean).join(' · ')||'Player'}</small></div><b>${formatScore(x.score)}</b>${host&&g.phase==='lobby'&&team?button('team','⇄','slim',x.id):''}${host&&x.id!==g.host&&(['lobby','result'].includes(g.phase)||(x.guest&&!['complete','ended'].includes(g.phase)))?`<button type="button" class="gp-btn slim" data-act="remove" data-value="${esc(x.id)}" title="Remove ${esc(x.name)}" aria-label="Remove ${esc(x.name)}">×</button>`:''}</div>`).join('')}</div>${this.pager(all.length,6)}${['result','complete'].includes(g.phase)?button('tab','Round details','secondary','round'):''}</div>`;
+ }
+ offlineNotice(g){
+  if(['ended','complete'].includes(g.phase))return '';
+  const offline=g.players.filter(x=>x.guest&&guestStatus(g,x).startsWith('Offline'));
+  return offline.length?`<div class="gp-offline-notice"><span>${offline.length===1?esc(offline[0].name)+' is offline':offline.length+' guests are offline'}. Seat reserved.</span>${button('tab','Players','ghost','scores')}</div>`:'';
  }
  syncButton(){
   if(this.test||!this.store?.fetchRoom)return '';
@@ -252,7 +325,7 @@ export class PartyUI{
   const playing=this.screen==='session';
   if(playing){this.root.classList.add('gp-viewport');document.body?.classList.add('gp-playing');}
   else{this.root.classList.remove?.('gp-viewport');document.body?.classList.remove('gp-playing');}
-  let h=this.screen==='library'?this.library():this.screen==='guest-lobby'?this.guestLobby():this.screen==='setup'?this.setup():this.session();
+  let h=this.screen==='nickname'?this.nicknamePanel():this.screen==='library'?this.library():this.screen==='guest-lobby'?this.guestLobby():this.screen==='setup'?this.setup():this.session();
   this.root.innerHTML=h+`<div class="gp-feedback" role="status">${this.busy?'Saving…':this.copyURL?`<label>Copy link <input readonly value="${esc(this.copyURL)}" onclick="this.select()"></label>`:esc(this.error||this.say)}</div>`;
   this.fitPanel();
   if(focusId&&['gpDraft','gpGuestName','gpGameName'].includes(focusId)){const input=this.root.querySelector('#'+focusId);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(selection,selection);}catch{}}}
@@ -290,13 +363,16 @@ export class PartyUI{
   if(a==='sync'){await this.syncLive(true);return;}
   if(this.busy)return;
   this.error='';this.say='';this.copyURL='';
+  if(a==='nickname'){this.gameName=this.savedGameName;this.screen='nickname';this.render();return;}
   if(a==='select'){this.kind=v;this.config=cfgDefaults(v);this.screen='setup';this.render();this.scroll();return;}
   if(a==='back'){this.goBack();return;}
   if(a==='resume'){if(this.active.some(x=>x.roomId===v))this.connect(v);return;}
   if(a==='guestOpen'){
-   if(!this.guestName.trim()){this.error='Enter your name first.';this.render();return;}
-   try{sessionStorage.setItem('hh-party-name',this.guestName.trim());}catch{}
-   if(this.active.some(x=>x.roomId===v)){this.pendingGuest=true;this.connect(v);}return;
+   const seat=readSeat(v);
+   if(!this.guestName.trim()&&!seat){this.error='Enter your name first.';this.render();return;}
+   if(seat&&!this.guestName.trim())this.guestName=seat.name;
+   rememberName(this.guestName.trim());
+   if(this.active.some(x=>x.roomId===v)||seat){this.pendingGuest=true;this.connect(v);}return;
   }
   if(a==='tab'){
    this.sessionTab=v;this.page=0;
@@ -339,24 +415,30 @@ export class PartyUI{
    const url=this.baseURL(a==='share'?'play.html':'tv.html');
    try{await navigator.clipboard.writeText(url);this.say=a==='share'?'Permanent guest lobby link copied.':'TV setup link copied.';}catch{this.copyURL=url;}this.render();return;
   }
-  if(['end','skip','remove','leave'].includes(a)&&!confirm(a==='end'?'Close this game for everyone?':a==='skip'?'Skip the current round?':a==='leave'?'Leave this game? If you are playing in this round, it will be skipped.':'Remove this player between rounds?'))return;
+  if(['end','skip','remove','leave'].includes(a)&&!confirm(a==='end'?'Close this game for everyone?':a==='skip'?'Skip the current round?':a==='leave'?'Leave this game? If you are playing in this round, it will be skipped.':'Remove this player? If they are playing, the current round will be skipped.'))return;
   this.busy=true;this.render();
   try{
-   if(a==='test'){
+   if(a==='saveNickname'){await this.persistNickname();this.screen='library';this.scroll();}
+   else if(a==='test'){
     this.test=true;this.screen='session';this.sessionTab='play';this.page=0;this.testActors=[];this.testCount=0;
     const n=Math.max(this.config.format==='team'?4:games[this.kind].min,Math.min(this.config.limit,this.config.testPlayers));
-    const actor={id:'test-1',name:this.gameName.trim()||'You',guest:false};this.testActors.push(actor);this.actor=actor;let g=makeGame(this.kind,actor,this.config);this.testCount=1;
+    const actor={id:'test-1',name:this.savedGameName||this.gameName.trim()||'You',guest:false};this.testActors.push(actor);this.actor=actor;let g=makeGame(this.kind,actor,this.config);this.testCount=1;
     for(let i=1;i<n;i++){const preferred=['You','Alex','Jordan','Sam','Casey','Taylor','Morgan','Riley','Jamie','Cameron','Avery','Drew'][i];const name=preferred.toLowerCase()===actor.name.toLowerCase()?preferred+' (test)':preferred;const fake={id:'test-'+(i+1),name,guest:false};this.testActors.push(fake);g=reduceGame(g,fake,{type:'join'});this.testCount++;}
     this.phaseKey='';this.receive(g);this.scroll();
    }else if(a==='addTest'){
     const n=++this.testCount,actor={id:'test-'+n,name:'Player '+n,guest:false};this.game=reduceGame(this.game,actor,{type:'join'});this.testActors.push(actor);this.render();
    }else if(a==='create'){
-    const name=this.gameName.trim();if(!name)throw Error('Enter your game name.');const actor={...this.homeActor,name};this.actor=actor;const id=await this.store.create(actor,this.kind,this.config);if(!this.disposed){this.connect(id);this.scroll();}
+    const name=this.savedGameName||await this.persistNickname();const actor={...this.homeActor,name};this.actor=actor;const id=await this.store.create(actor,this.kind,this.config);if(!this.disposed){this.connect(id);this.scroll();}
    }else if(a==='joinGuest'){
-    const name=this.guestName.trim();if(!name)throw Error('Enter your display name.');
-    const actor={id:this.actor?.id||newGuestId(),name,guest:true};await this.doAction({type:'join'},actor);this.actor=actor;try{sessionStorage.setItem('hh-party-'+this.roomId,JSON.stringify(actor));sessionStorage.setItem('hh-party-name',name);}catch{}this.render();
-   }else if(a==='join'){const name=this.gameName.trim();if(!name)throw Error('Enter your game name.');const actor={...this.homeActor,name};await this.doAction({type:'join'},actor);this.actor=actor;}
-   else if(a==='leave'){await this.doAction({type:'leave'});if(this.test){this.actor=this.testActors.find(x=>x.id===this.game.host);this.clearDraft();this.sessionTab='play';this.page=0;}else{this.goBack();this.say='You left the game.';}}
+    const name=this.guestName.trim().slice(0,32);if(!name)throw Error('Enter your display name.');
+    const id=this.roomId,actor={id:this.actor?.id||readSeat(id)?.id||newGuestId(),name,guest:true};
+    // Persist BEFORE the transaction: even if the tab closes after commit but
+    // before its response, the returning browser still knows the seat ID.
+    this.actor=actor;storeSeat(id,actor,this.roomMeta?this.seatInfo(this.roomMeta,false):{joined:false});rememberName(name);
+    await this.doAction({type:'join'},actor);
+    if(!this.disposed&&this.roomId===id&&this.game&&player(this.game,actor.id)){storeSeat(id,actor,this.roomMeta?this.seatInfo(this.roomMeta):{joined:true});this.heartbeat();}
+   }else if(a==='join'){const name=this.savedGameName||await this.persistNickname();const actor={...this.homeActor,name};await this.doAction({type:'join'},actor);this.actor=actor;}
+   else if(a==='leave'){await this.doAction({type:'leave'});if(this.test){this.actor=this.testActors.find(x=>x.id===this.game.host);this.clearDraft();this.sessionTab='play';this.page=0;}else{if(this.guest)forgetSeat(this.roomId);this.goBack();this.say='You left the game.';}}
    else if(a==='end'){await this.doAction({type:'end'});if(!this.guest&&!this.test){this.goBack();this.say='Game closed.';}}
    else if(a==='saveSettings'){await this.doAction({type:'settings',config:this.config});this.sessionTab='play';this.page=0;this.say='Settings saved.';}
    else if(a==='team'||a==='remove')await this.doAction({type:a,id:v});
@@ -368,7 +450,7 @@ export class PartyUI{
   finally{this.busy=false;this.render();}
  }
  goBack(){
-  this.listenerVersion++;this.stopSync();this.roomStop?.();this.roomStop=null;this.screenStop?.();this.screenStop=null;this.game=null;this.displayId=null;this.actor=this.guest?null:this.homeActor;this.test=false;this.pendingGuest=false;this.screen=this.guest?'guest-lobby':'library';this.sessionTab='play';this.page=0;this.clearDraft();if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.render();this.scroll();
+  this.listenerVersion++;this.stopSync();this.roomStop?.();this.roomStop=null;this.screenStop?.();this.screenStop=null;this.game=null;this.displayId=null;this.actor=this.guest?null:this.homeActor;if(!this.guest&&!this.localOnly&&this.savedGameName)this.gameName=this.savedGameName;this.test=false;this.pendingGuest=false;this.screen=this.guest?'guest-lobby':(!this.localOnly&&this.store?.saveNickname&&!this.savedGameName?'nickname':'library');if(this.guest)this.validateSavedSeats();this.sessionTab='play';this.page=0;this.clearDraft();if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.render();this.scroll();
  }
  scroll(){if(this.screen!=='session')this.root.scrollIntoView({block:'start',behavior:'smooth'});}
 }

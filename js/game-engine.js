@@ -128,20 +128,34 @@ function reduceCore(original,actor,a){
   if(g.players.some(x=>normalize(x.name)===normalize(name)))fail('That name is already in use.');
   const counts=[0,1].map(t=>g.players.filter(p=>p.team===t).length);
   g.players.push({id,name,team:counts[0]<=counts[1]?0:1,score:0,guest:!!actor.guest});
+  if(actor.guest){g.presence=g.presence||{};g.presence[id]=Date.now();}
   if(g.kind==='wavelength'&&g.phase==='lobby'&&g.config.format==='casual'&&g.config.limit===2&&ready(g))begin(g);
   return g;
  }
  if(!p)fail('Join the room first.');
  if(a.round!==undefined&&a.round!==g.round)fail('The round changed. Try again.');
- if(a.type==='leave'){
-  if(host)fail('The host can close the room or return to Games without ending it.');
+ if(a.type==='leave'||a.type==='remove'){
+  const leaving=a.type==='leave'?id:a.id,member=player(g,leaving);
+  if(a.type==='leave'&&host)fail('The host can close the room or return to Games without ending it.');
+  if(a.type==='remove'&&(!host||leaving===g.host||!member||(!['lobby','result'].includes(g.phase)&&(!member.guest||['ended','complete'].includes(g.phase)))))fail('The host can remove guests during play, or other players between rounds.');
   if(g.phase==='ended')return g;
-  const participating=g.roundPlayers.includes(id)&&['clue','guess','write','vote','escape'].includes(g.phase);
-  g.players=g.players.filter(x=>x.id!==id);
+  const participating=g.roundPlayers.includes(leaving)&&['clue','guess','write','vote','escape'].includes(g.phase);
+  g.players=g.players.filter(x=>x.id!==leaving);
+  if(g.presence)delete g.presence[leaving];
   if(participating){g.results=[];finish(g);}
   if(!ready(g)&&g.phase!=='complete'&&g.phase!=='ended'&&!(g.config.roundLimit&&g.round>=g.config.roundLimit)){
    if(g.phase!=='lobby'){g.phase='lobby';g.roundPlayers=[];g.entries={};g.votes={};g.results=[];g.options=[];}
   }
+  return g;
+ }
+ if(a.type==='rename'){
+  const name=namestr(a.value);if(!name)fail('Enter a game nickname.');
+  if(g.players.some(x=>x.id!==id&&normalize(x.name)===normalize(name)))fail('That game nickname is already in use in this room.');
+  const previous=p.name;if(previous===name)return g;
+  p.name=name;
+  if(g.kind==='impostor')for(const opt of g.options||[])if(opt.owner===id)opt.text=name;
+  for(const r of g.results||[])if(r.id===id)r.name=name;
+  for(const h of g.history||[])for(const r of h.results||[])if(r.name===previous)r.name=name;
   return g;
  }
  if(a.type==='end'){if(!host)fail('Host only.');g.phase='ended';return g;}
@@ -156,7 +170,6 @@ function reduceCore(original,actor,a){
   if(newConfig.mode!==g.config.mode&&['clue','guess'].includes(g.phase)){if(Object.keys(g.entries).length)fail('Change the clue mode after this round.');g.phase=newConfig.mode==='person'?'guess':'clue';g.clue='';}
   g.config=newConfig;return g;
  }
- if(a.type==='remove'){if(!host||!['lobby','result'].includes(g.phase)||a.id===g.host)fail('Remove players between rounds.');g.players=g.players.filter(x=>x.id!==a.id);return g;}
  if(a.type==='team'){if(!host||g.phase!=='lobby'||g.config.format!=='team')fail('Teams can be assigned in the waiting room.');const other=player(g,a.id);if(!other)fail('Unknown player.');other.team=1-other.team;return g;}
  if(a.type==='start'){if(!host||g.phase!=='lobby')fail('The host starts the game.');begin(g);return g;}
  if(a.type==='next'){

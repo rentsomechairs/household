@@ -1,5 +1,5 @@
-import {openGames,stopGames} from './hub-games.js?v=party6';
-import { dataService } from './data-service.js?v=party6';
+import {openGames,stopGames,loadGameNickname,saveGameNickname} from './hub-games.js?v=party7';
+import { dataService } from './data-service.js?v=party7';
 
 let state={settings:{},events:[],lists:[],tasks:[],completions:{}};
 let currentMonth=new Date();currentMonth.setDate(1);
@@ -95,6 +95,7 @@ async function loadSignedInHousehold(user){
   renderAll();
   startChat();
   if($('#gamesView').classList.contains('active'))openGames(activeUser);
+  if($('#settingsView').classList.contains('active'))refreshGameNicknameSettings();
   updateInstallUI();
 }
 
@@ -108,7 +109,7 @@ function formatTime(time){if(!time)return 'All day';const [h,m]=time.split(':');
 function dateLabel(d,opts={}){return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',...opts});}
 
 function updateGreeting(){const now=new Date();const hour=now.getHours();$('#greeting').textContent=`Good ${hour<12?'morning':hour<17?'afternoon':'evening'}`;$('#todayLabel').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});document.title=state.settings.homeTitle||'Household Hub';}
-function switchView(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id && b.closest('.bottom-nav')));if(id==='calendarView')renderCalendar();if(id==='chatView')startChat();if(id==='gamesView')openGames(activeUser);else stopGames();window.scrollTo({top:0,behavior:'smooth'});}
+function switchView(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id && b.closest('.bottom-nav')));if(id==='calendarView')renderCalendar();if(id==='chatView')startChat();if(id==='gamesView')openGames(activeUser);else stopGames();if(id==='settingsView')refreshGameNicknameSettings();window.scrollTo({top:0,behavior:'smooth'});}
 
 function renderUpcoming(){const todayIso=iso(new Date());const items=state.events.filter(e=>e.date>=todayIso).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,4);$('#upcomingEvents').innerHTML=items.length?items.map(eventRow).join(''):'<p class="muted">Nothing scheduled yet.</p>';}
 function eventRow(e){const d=parseDate(e.date);return `<div class="event-row" data-event-row="${escapeHtml(e.id)}"><div class="event-date"><span>${d.toLocaleDateString([],{month:'short'})}</span>${d.getDate()}</div><div><h4>${escapeHtml(e.title)}</h4><p>${formatTime(e.time)}${e.notes?` · ${escapeHtml(e.notes)}`:''}</p></div><div class="event-menu-wrap"><button class="icon-button event-menu-button" data-event-menu="${escapeHtml(e.id)}" aria-label="Event options">⋯</button><div class="event-menu" hidden><button type="button" data-edit-event="${escapeHtml(e.id)}">Edit</button><button type="button" class="danger-text" data-delete-event="${escapeHtml(e.id)}">Delete</button></div></div></div>`;}
@@ -178,6 +179,15 @@ function startChat(){if(chatUnsubscribe||!dataService.isFirebaseEnabled()||!data
 async function enableNotifications(){const uid=activeUser?.uid||dataService.getCurrentUser()?.uid;if(!uid){showToast('Choose a profile first');return;}try{await withLoading('Enabling notifications…',()=>dataService.enablePush(uid));$('#installStatus').textContent='Push notifications are enabled on this device.';showToast('Notifications enabled');}catch(err){showToast(err.message||'Could not enable notifications');}}
 function updateInstallUI(){const status=$('#installStatus'),button=$('#installAppButton');if(!status||!button)return;const standalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;if(standalone){status.textContent='Household Hub is installed on this device.';button.hidden=true;}else if(deferredInstallPrompt){status.textContent='Household Hub can be installed like an app.';button.hidden=false;}else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){status.textContent='On iPhone/iPad: Share → Add to Home Screen. Open the installed app to enable push notifications.';button.hidden=true;}else{status.textContent='You can keep using Household Hub in the browser. Install support appears here when your browser offers it.';button.hidden=true;}}
 
+let gameSettingsEpoch=0;
+async function refreshGameNicknameSettings(){
+ const epoch=++gameSettingsEpoch,profile=activeUser,input=$('#gameNicknameInput'),save=$('#saveGameNicknameButton'),status=$('#gameNicknameStatus');
+ input.value='';input.disabled=true;save.disabled=true;
+ if(!profile?.uid){status.textContent='Select a household profile to set your game nickname.';return;}
+ status.textContent='Loading game nickname…';
+ try{const name=await loadGameNickname(profile);if(epoch!==gameSettingsEpoch||activeUser?.uid!==profile.uid)return;input.value=name;input.disabled=false;save.disabled=false;status.textContent='Separate from your household profile. Used for all games.';}
+ catch(e){if(epoch===gameSettingsEpoch)status.textContent='Could not load your game nickname. Reopen Settings to retry.';}
+}
 function renderSettings(){ $('#householdNameInput').value=state.settings.householdName||'Our Home';$('#homeTitleInput').value=state.settings.homeTitle||'Household Hub';$('#authStatus').textContent=dataService.isFirebaseEnabled()?'Firebase is connected. Sign in to sync this household.':'Demo mode is active. Data is stored only in this browser.';$('#signInButton').hidden=!dataService.isFirebaseEnabled();}
 function renderAll(){updateGreeting();renderUpcoming();renderDashboardTasks();renderDashboardRoutine();applyHomePreferences();renderCalendar();renderLists();renderTaskManager();renderSettings();}
 
@@ -259,6 +269,10 @@ function bindEvents(){
   $('.filter-row').addEventListener('click',e=>{const b=e.target.closest('[data-task-filter]');if(!b)return;taskFilter=b.dataset.taskFilter;$$('[data-task-filter]').forEach(x=>x.classList.toggle('active',x===b));renderTaskManager();});
   $('#taskManagerList').addEventListener('click',async e=>{const b=e.target.closest('.delete-task');if(!b)return;await withLoading('Deleting task…',()=>dataService.deleteTask(b.dataset.id));state.tasks=state.tasks.filter(t=>t.id!==b.dataset.id);renderAll();showToast('Task deleted')});
   $('#saveSettingsButton').addEventListener('click',async()=>{state.settings.householdName=$('#householdNameInput').value.trim();state.settings.homeTitle=$('#homeTitleInput').value.trim();await withLoading('Saving settings…',()=>dataService.saveSettings(state.settings));renderAll();showToast('Settings saved')});
+  $('#saveGameNicknameButton').addEventListener('click',async()=>{
+    const name=$('#gameNicknameInput').value.trim();if(!name){showToast('Enter a game nickname');return;}
+    try{const result=await withLoading('Saving game nickname…',()=>saveGameNickname(activeUser,name));$('#gameNicknameInput').value=result.name;$('#gameNicknameStatus').textContent=result.failures?.length?'Saved. Some existing rooms could not be renamed; new games use your nickname.':'Saved. This name will be used in games.';showToast('Game nickname saved');}catch{}
+  });
   $('#editHomeButton').addEventListener('click',()=>{renderHomeEditor();openDialog($('#homeEditorDialog'));});
   $('#resetHomeButton').addEventListener('click',()=>{$('#homeEditorModules').innerHTML=DEFAULT_HOME_PREFS.order.map(id=>{const labels={calendar:['Coming up','Upcoming household events'],tasks:['Tasks','Daily, weekly and one-time tasks'],routine:['My routine','Only your repeating routine for today'],quick:['Quick links','Shortcuts to Lists, Tasks and Calendar']};return `<div class="home-editor-item" draggable="true" data-editor-module="${id}"><span class="drag-grip">☰</span><label class="home-module-toggle"><input type="checkbox" checked><span><strong>${labels[id][0]}</strong><small>${labels[id][1]}</small></span></label><select><option value="comfortable">Comfortable</option><option value="compact">Compact</option><option value="minimal">Minimal</option></select><div class="editor-move"><button type="button" data-move="up">↑</button><button type="button" data-move="down">↓</button></div></div>`;}).join('');});
   $('#homeEditorModules').addEventListener('click',e=>{const b=e.target.closest('[data-move]');if(!b)return;const item=b.closest('.home-editor-item'),other=b.dataset.move==='up'?item.previousElementSibling:item.nextElementSibling;if(other)item.parentNode.insertBefore(b.dataset.move==='up'?item:other,b.dataset.move==='up'?other:item);});
