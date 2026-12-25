@@ -1,5 +1,4 @@
-import {partyAction} from './party.js?v=party1';
-import {runWave} from "./wave-engine.js?v=party1";
+import {makeRoomStore} from './game-store.js?v=party3';
 import { FIREBASE_SETTINGS } from './firebase-config.js';
 import { demoData } from './demo-data.js';
 
@@ -102,10 +101,11 @@ async function beginGoogle(action={}){
 function authorizeProfileOnDevice(uid){const map=authorizedMap();map[uid]=Date.now();saveAuthorizedMap(map);}
 
 export const dataService={
-  watchParty(kind,callback,error){requireAuth();return firebase.fsMod.onSnapshot(firebase.fsMod.doc(collectionRef('games'),kind),s=>callback(s.exists()?s.data():null),error);},
-  async partyAction(uid,data){requireAuth();if(!this.isProfileAuthorized(uid))throw Error('Select an authorized profile');return partyAction(firebase,householdId,uid,data);},
-  watchWavelength(callback,error){requireAuth();return firebase.fsMod.onSnapshot(firebase.fsMod.doc(collectionRef('games'),'wavelength'),s=>callback(s.exists()?s.data():null),error);},
-  async wavelengthAction(data){requireAuth();const uid=data.profileUid;if(!uid||!this.isProfileAuthorized(uid))throw new Error("Select an authorized household profile to play.");return runWave(firebase,householdId,data,uid);},
+  getPartyStore(profileUid){
+    requireAuth();
+    if(!this.isProfileAuthorized(profileUid))throw Error('Select an authorized household profile.');
+    return makeRoomStore(firebase.fsMod,firebase.db,firebase.auth,householdId);
+  },
   async init(){
     try{
       const ok=await initFirebase();
