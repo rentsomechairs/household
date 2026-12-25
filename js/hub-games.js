@@ -1,6 +1,6 @@
-import {PartyUI} from './game-ui.js?v=party3';
-import {hubActor} from './game-store.js?v=party3';
-import {dataService} from './data-service.js?v=party3';
+import {PartyUI} from './game-ui.js?v=party4';
+import {hubActor} from './game-store.js?v=party4';
+import {dataService} from './data-service.js?v=party4';
 let ui=null,activeUid='',epoch=0;
 export function stopGames(){epoch++;ui?.dispose();ui=null;activeUid='';}
 export async function openGames(profile){

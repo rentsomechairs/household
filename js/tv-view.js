@@ -1,4 +1,4 @@
-import {games} from './game-content.js?v=party3';
+import {games} from './game-content.js?v=party4';
 const clean=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const count=x=>Object.keys(x||{}).length;
 const score=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});

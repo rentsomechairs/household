@@ -1,4 +1,4 @@
-import {prompts as wavePrompts} from './wave-prompts.js?v=party3';
+import {prompts as wavePrompts} from './wave-prompts.js?v=party4';
 export {wavePrompts};
 export const games={
  wavelength:{title:'Same Wavelength',icon:'↔',theme:'wave',tag:'Connection',min:2,description:'Match a clue to a hidden spot on the spectrum.',how:'One player sees a hidden target, then gives a clue. Everyone else slides to a guess. Closeness earns points.',color:'#2c8fca'},

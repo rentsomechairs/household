@@ -1,4 +1,4 @@
-import {games,wavePrompts,trivia,jokes,words} from './game-content.js?v=party3';
+import {games,wavePrompts,trivia,jokes,words} from './game-content.js?v=party4';
 export const clone=o=>JSON.parse(JSON.stringify(o));
 const fail=m=>{throw new Error(m)};
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);

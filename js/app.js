@@ -1,5 +1,5 @@
-import {openGames,stopGames} from './hub-games.js?v=party3';
-import { dataService } from './data-service.js?v=party3';
+import {openGames,stopGames} from './hub-games.js?v=party4';
+import { dataService } from './data-service.js?v=party4';
 
 let state={settings:{},events:[],lists:[],tasks:[],completions:{}};
 let currentMonth=new Date();currentMonth.setDate(1);
