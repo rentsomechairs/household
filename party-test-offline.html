@@ -1,0 +1,5669 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#edf1ee"><title>Game Night — Local test</title><style>/* Household Hub Party 2 — isolated styles for the game area and guest pages */
+.gp-root{--gp-ink:#16262c;--gp-muted:#5d7076;--gp-edge:#d8e0de;--gp-paper:#fff;--gp-accent:#236d65;--gp-gold:#ac6c24;max-width:980px;margin:0 auto;color:var(--gp-ink);font-family:"DM Sans",system-ui,sans-serif;line-height:1.45;min-width:0}
+.gp-root *{box-sizing:border-box}.gp-root h2,.gp-root h3,.gp-root h4,.gp-root p{margin:0}.gp-root h2{font-size:clamp(25px,4vw,39px);font-weight:800;letter-spacing:-.045em;line-height:1.1}.gp-root h3{font-size:20px;letter-spacing:-.025em}.gp-root h4{font-size:15px}.gp-root p,.gp-root small{color:var(--gp-muted)}.gp-root p{font-size:14px;line-height:1.55}.gp-root button,.gp-root input,.gp-root select,.gp-root textarea{font:inherit}.gp-root button{cursor:pointer}.gp-root button:focus-visible,.gp-root input:focus-visible,.gp-root select:focus-visible,.gp-root textarea:focus-visible{outline:3px solid #2d8eae;outline-offset:3px}.gp-root button:disabled{cursor:not-allowed;opacity:.45}.gp-root .gp-btn{border:0;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;min-height:44px;background:var(--gp-accent);color:white;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;gap:5px}.gp-root .gp-btn.primary:hover{filter:brightness(1.1)}.gp-root .gp-btn.secondary{background:#e3f0eb;color:#17564e;border:1px solid #b7d5c9}.gp-root .gp-btn.ghost,.gp-root .gp-btn.slim{background:transparent;border:1px solid var(--gp-edge);color:var(--gp-ink)}.gp-root .gp-btn.slim{padding:5px 8px;min-height:31px;font-size:12px;border-radius:8px}.gp-root .gp-btn.selected{background:#213d47;color:#fff}.gp-root .gp-btn.danger{background:#fbe8e5;color:#9b3b2d;border:1px solid #edc4be}.gp-root .gp-btn:active{transform:translateY(1px)}
+.gp-hero{min-height:206px;padding:clamp(24px,5vw,44px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-radius:26px;background:radial-gradient(ellipse at 85% 0,#326578 0,transparent 55%),#172d37;color:white;overflow:hidden;position:relative;isolation:isolate}.gp-hero-copy{max-width:62%}.gp-overline{display:inline-block;font-size:11px;letter-spacing:.16em;font-weight:800;color:#80aea7;margin-bottom:12px}.gp-hero h2{font-size:clamp(42px,7vw,78px);letter-spacing:-.07em}.gp-hero p{color:#cadce0;font-size:16px;margin-top:12px}.gp-hero-art{position:relative;display:grid;place-items:center;flex:0 0 30%;height:140px}.gp-hero-art span{position:absolute;display:grid;place-items:center;width:100px;height:100px;border-radius:24px;font-size:53px;font-weight:800;box-shadow:0 10px 24px #0004}.gp-hero-art span:nth-child(1){background:#e7b36a;color:#624018;transform:rotate(-18deg) translate(-40px,-8px)}.gp-hero-art span:nth-child(2){background:#8bc5df;color:#244f71;transform:rotate(12deg) translate(18px,-20px)}.gp-hero-art span:nth-child(3){background:#b8dfc6;color:#275b49;transform:rotate(6deg) translate(4px,30px)}
+.gp-library-head,.gp-cat-head,.gp-roster-head,.gp-setup-top,.gp-session-head,.gp-active,.gp-invite,.gp-value,.gp-progress>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}.gp-library-head{margin:26px 0 12px}.gp-library-head span,.gp-roster-head span{font-size:13px;color:var(--gp-muted)}.gp-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.gp-game-tile{text-align:left;display:grid;grid-template-columns:minmax(100px,35%) 1fr;gap:18px;min-height:180px;border:1px solid var(--gp-edge);border-radius:20px;padding:12px;background:white;box-shadow:0 6px 18px #1c403b08;color:var(--gp-ink);transition:transform .15s,border-color .15s}.gp-game-tile:hover{transform:translateY(-2px);border-color:var(--gp-accent)}.gp-game-art{position:relative;min-height:146px;display:grid;place-items:center;overflow:hidden;isolation:isolate;border-radius:13px;color:#fff;background:var(--tile)}.wave{--tile:#247ca8;--tile-pale:#e0f4fb;--gp-accent:#236f99}.bluff{--tile:#ab672d;--tile-pale:#fbead7;--gp-accent:#9b5624}.comedy{--tile:#9158ae;--tile-pale:#f3e8f9;--gp-accent:#8050a1}.impostor{--tile:#267d65;--tile-pale:#e2f5ea;--gp-accent:#246f5a}.gp-game-art b{font-size:clamp(55px,8vw,84px);z-index:2;line-height:1;transform:rotate(-7deg);text-shadow:0 4px 0 #0002}.gp-art-ring{position:absolute;width:140px;height:140px;border:18px solid #ffffff22;border-radius:50%;right:-54px;top:-46px}.gp-art-dot{position:absolute;width:80px;height:80px;background:#ffffff20;border-radius:20px;bottom:-23px;left:-25px;transform:rotate(30deg)}.gp-game-copy{align-self:center;padding:5px 4px 5px 0;min-width:0}.gp-game-copy small{font-size:11px;font-weight:700;color:var(--tile);text-transform:uppercase;letter-spacing:.06em}.gp-game-copy strong{display:block;font-size:clamp(19px,2.9vw,27px);letter-spacing:-.035em;line-height:1.1;margin:5px 0 8px}.gp-game-copy p{font-size:13px}.gp-open{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px;color:var(--tile);margin-top:14px}.gp-info,.gp-active,.gp-invite{margin-top:16px;padding:15px 18px;background:#fafffc;border:1px solid #c8d9cf;border-radius:16px}.gp-info p{margin-top:4px}.gp-active strong,.gp-active small,.gp-invite strong,.gp-invite small{display:block}.gp-active strong{font-size:19px}.gp-active small,.gp-invite small{font-size:12px}.gp-live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2c956e;margin-right:5px}
+.gp-setup,.gp-session{--gp-accent:var(--tile)}.gp-setup-top{margin-bottom:16px}.gp-setup-title{display:flex;align-items:center;gap:18px;background:var(--tile-pale);padding:20px;border-radius:20px;margin-bottom:16px}.gp-setup-title h2{margin-bottom:8px}.gp-emblem{display:grid;place-items:center;background:var(--tile,#236d65);color:white;width:74px;height:74px;border-radius:21px;font-size:44px;font-weight:800;flex-shrink:0}.gp-panel,.gp-stage,.gp-roster-panel{background:#fff;border:1px solid var(--gp-edge);padding:clamp(18px,4vw,30px);border-radius:20px;margin:14px 0;box-shadow:0 4px 16px #243c3b06}.gp-panel>h3{margin-bottom:16px}.gp-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.gp-field{display:block;text-align:left;min-width:0}.gp-field>span{display:block;font-weight:700;font-size:13px;margin:0 0 6px}.gp-field select,.gp-field input,.gp-field textarea,.gp-feedback input{display:block;width:100%;min-width:0;border:1px solid #c5d1ce;background:#fafcfb;border-radius:10px;color:var(--gp-ink);padding:12px;font-size:16px}.gp-field textarea{resize:vertical;line-height:1.4}.gp-check{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:13px;color:var(--gp-muted)}.gp-check input{width:18px;height:18px;accent-color:var(--gp-accent)}.gp-cat-head{margin:23px 0 10px}.gp-cat-head small{display:block;font-size:12px}.gp-cat-head>div:last-child{display:flex;gap:6px}.gp-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.gp-cats button{min-height:70px;display:grid;text-align:left;align-content:center;gap:3px;position:relative;background:#f8faf9;border:1px solid var(--gp-edge);border-radius:12px;color:var(--gp-muted);padding:8px 10px;line-height:1.2}.gp-cats button.on{background:var(--tile-pale);border-color:var(--tile);color:var(--gp-ink)}.gp-cats button.on:after{content:'✓';position:absolute;right:8px;top:7px;font-size:13px;color:var(--tile);font-weight:800}.gp-cats button span{font-size:18px;color:var(--tile)}.gp-cats button strong{font-size:12px}.gp-cats button small{font-size:10px}.gp-launch-actions{display:flex;justify-content:flex-end;margin-top:20px}.gp-launch-actions .gp-btn{width:100%;min-height:48px}.gp-test-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#f7f9fa}.gp-test-panel h3{margin-bottom:6px}.gp-test-start{display:flex;gap:10px;align-items:flex-end;flex-shrink:0}.gp-test-start .gp-field{min-width:118px}
+.gp-session-head{flex-wrap:wrap;margin-bottom:12px}.gp-session-head>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gp-session-name{font-size:20px;font-weight:800;letter-spacing:-.03em}.gp-session-name span{color:var(--tile)}.gp-badges{display:flex;flex-wrap:wrap;gap:6px}.gp-pill{display:inline-flex;align-items:center;white-space:nowrap;background:#e7eeeb;border-radius:99px;padding:6px 10px;color:#38605a;font-size:11px;font-weight:800}.gp-pill.gold{background:#f8e8c5;color:#7e541c}.gp-simulator{background:#fff5d9;border:1px solid #e1c16c;border-radius:15px;padding:14px;margin:12px 0}.gp-simulator strong,.gp-simulator small{display:block}.gp-simulator small{color:#795c28;font-size:12px}.gp-switchers{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.gp-switchers .gp-btn{background:#fffdf6;min-height:36px;padding:7px 11px}.gp-switchers .gp-btn.selected{background:#263d45;color:white}.gp-roster-panel{padding:14px 18px}.gp-roster-head{margin-bottom:10px}.gp-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:7px}.gp-person{display:flex;align-items:center;gap:8px;border:1px solid #e3e9e6;border-radius:12px;padding:8px;background:#fbfcfb;min-width:0}.gp-person.you{border-color:var(--tile);background:var(--tile-pale)}.gp-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#d7e8e0;color:#336455;font-size:12px;font-weight:800;flex-shrink:0}.gp-avatar.blue,.gp-team-scores .blue{background:#dcefff;color:#1e65a0}.gp-avatar.coral,.gp-team-scores .coral{background:#ffe2dd;color:#ad4936}.gp-person>div{flex:1;min-width:0}.gp-person strong,.gp-person small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.gp-person small{font-size:10px}.gp-person>b{font-size:16px}.gp-team-scores{display:flex;gap:8px;margin-bottom:10px}.gp-team-scores>div{flex:1;display:flex;justify-content:space-between;align-items:center;border-radius:10px;padding:10px 13px;font-weight:700}.gp-total{font-size:13px;margin-bottom:10px;color:var(--gp-muted)}.gp-total strong{color:var(--gp-ink);font-size:19px;margin-left:8px}
+.gp-stage{min-height:220px;display:flex;flex-direction:column;gap:15px;padding:clamp(18px,4vw,32px)}.gp-stage .gp-btn.primary{min-height:48px;align-self:stretch}.gp-stage>h2{font-size:clamp(24px,5vw,34px)}.gp-center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}.gp-center .gp-btn.primary{align-self:stretch}.gp-stage .gp-center{padding:12px}.gp-spectrum{padding:17px 14px 14px;background:#f5f8f9;border:1px solid #e0e8e8;border-radius:17px;min-width:0}.gp-category{text-align:center;color:#59717b;font-weight:700;font-size:12px;margin-bottom:16px}.gp-ends,.gp-ticks{display:flex;justify-content:space-between;align-items:center;gap:20px}.gp-ends strong{font-size:clamp(16px,3vw,23px);line-height:1.2;color:#186aab;overflow-wrap:anywhere}.gp-ends strong:last-child{color:#b84d3a;text-align:right}.gp-track{position:relative;height:42px;border-radius:13px;margin:26px 12px 12px;background:linear-gradient(90deg,#318bca,#85bfdc 28%,#e1d7da 50%,#efac92 76%,#e87661);box-shadow:inset 0 2px 7px #19293320}.gp-track input[type=range]{position:absolute;appearance:none;left:-10px;top:-7px;width:calc(100% + 20px);height:56px;margin:0;background:transparent;z-index:5;touch-action:pan-y;cursor:ew-resize}.gp-track input::-webkit-slider-thumb{appearance:none;background:#fff;border:3px solid #17323f;border-radius:7px;width:20px;height:56px;box-shadow:0 2px 5px #0004}.gp-track input::-moz-range-thumb{background:#fff;border:3px solid #17323f;border-radius:7px;width:15px;height:50px;box-shadow:0 2px 5px #0004}.gp-target-band{position:absolute;top:0;height:100%;border:2px solid #936d07;background:#ffda6070;border-radius:6px}.gp-target,.gp-guess-marker{position:absolute;top:-7px;width:8px;height:56px;background:#ffce45;border:1px solid #5d4407;border-radius:6px;transform:translateX(-50%);z-index:3}.gp-target span{position:absolute;top:-23px;left:50%;transform:translateX(-50%);background:#664b12;color:#fff;border-radius:6px;padding:2px 6px;font-size:12px}.gp-guess-marker{background:white;border:2px solid #213944;height:36px;top:calc(3px + var(--marker-y,0px));z-index:2}.gp-ticks{font-size:12px;color:#5e717a;margin:0 12px}.gp-target-note{text-align:center;font-size:13px;color:#685016;margin-top:12px}.gp-value span{font-size:13px;color:var(--gp-muted)}.gp-value strong{font-size:28px}.gp-clue,.gp-prompt,.gp-truth{border-radius:18px;padding:22px;background:var(--tile-pale);color:var(--gp-ink)}.gp-clue{font-size:clamp(23px,5vw,35px);font-weight:800;text-align:center;overflow-wrap:anywhere}.gp-prompt{background:var(--tile);color:white}.gp-prompt small,.gp-truth small{font-size:10px;letter-spacing:.14em;font-weight:800;color:#ffffffbc;display:block;margin-bottom:10px}.gp-prompt h2{font-size:clamp(24px,4.5vw,34px);line-height:1.18;overflow-wrap:anywhere}.gp-truth small{color:var(--tile)}.gp-truth p{margin-top:8px}.gp-role{background:#e3f3e9;border:1px solid #c3dbce;padding:14px;border-radius:12px}.gp-role.danger{background:#fae5d9;border-color:#e7c7b6}.gp-role p{margin-top:5px}.gp-progress{margin-top:5px;color:var(--gp-muted);font-size:12px}.gp-progress-line{height:7px;background:#e7eeeb;border-radius:8px;overflow:hidden;margin-top:7px}.gp-progress-line i{background:var(--tile);display:block;height:100%;transition:width .2s}.gp-locked{padding:16px;border-radius:12px;background:#e5f3e9;color:#205d44;font-weight:700}.gp-locked strong{display:block;margin-top:6px;color:#173c30;overflow-wrap:anywhere}.gp-clue-grid,.gp-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gp-clue-grid>div{border:1px solid var(--gp-edge);border-radius:11px;padding:12px;overflow-wrap:anywhere}.gp-options button{border:1px solid #cad7d3;background:#f8fbfa;border-radius:12px;padding:14px;text-align:left;color:var(--gp-ink);font-weight:700;min-height:58px;overflow-wrap:anywhere}.gp-options button.picked{background:var(--tile-pale);border:2px solid var(--tile);color:var(--tile)}.gp-reveal-head .gp-overline{color:var(--tile);margin-bottom:5px}.gp-result-list{display:grid;gap:8px}.gp-result-list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;background:#f5f9f7;border:1px solid #e1ebe5;border-radius:12px}.gp-result-list span{min-width:0;overflow-wrap:anywhere}.gp-result-list small,.gp-result-list strong{display:block}.gp-result-list b{color:#26704e;white-space:nowrap}.gp-winner{font-size:clamp(30px,6vw,49px);font-weight:800;color:var(--tile);overflow-wrap:anywhere}.gp-finale .gp-emblem{background:#e2b959;color:#684a13}.gp-manage{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.gp-settings-open{background:#fafcfb}.gp-settings-open>.gp-btn{margin-top:15px}.gp-feedback{min-height:24px;margin:8px 0;color:#995444;font-size:13px;overflow-wrap:anywhere}.gp-feedback:empty{min-height:0}.gp-wait{font-style:italic}.gp-guest-page{margin:0;min-height:100vh;background:#edf1ee}.gp-guest-header{max-width:980px;margin:auto;padding:22px 13px 6px;display:flex;justify-content:space-between;color:#426059;font-weight:800;font-family:system-ui,sans-serif}.gp-guest-header small{font-weight:400}.gp-guest-main{padding:12px 13px 60px}
+@media(max-width:680px){.gp-hero{min-height:182px}.gp-hero-copy{max-width:75%}.gp-hero-art{transform:scale(.66);flex:0 0 23%;margin-right:-15px}.gp-hero p{font-size:14px}.gp-library{grid-template-columns:1fr;gap:10px}.gp-game-tile{min-height:134px;grid-template-columns:108px 1fr;gap:13px;padding:10px}.gp-game-art{min-height:114px}.gp-game-copy p{font-size:12px}.gp-open{margin-top:8px}.gp-cats{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-test-panel{display:block}.gp-test-start{margin-top:12px}.gp-test-start .gp-field{flex:1}.gp-config-grid{gap:9px}.gp-setup-title{padding:15px;gap:12px}.gp-setup-title .gp-emblem{width:56px;height:56px;font-size:34px;border-radius:15px}.gp-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-person{padding:7px;gap:5px}.gp-avatar{width:27px;height:27px;font-size:10px}.gp-person .gp-btn.slim{padding:4px;min-width:27px}.gp-person strong{font-size:11px}.gp-person small{font-size:9px}.gp-invite{padding:12px}.gp-invite .gp-btn{flex-shrink:0;font-size:12px;padding:10px}.gp-options,.gp-clue-grid{grid-template-columns:1fr}.gp-ends{gap:10px}.gp-spectrum{padding:14px 9px}.gp-session-head{gap:7px}.gp-session-name{font-size:17px}.gp-root .gp-btn.ghost{font-size:12px;padding:9px 12px}.gp-stage{padding:18px}.gp-feedback{font-size:12px}}
+@media(max-width:420px){.gp-roster{grid-template-columns:1fr}.gp-config-grid{grid-template-columns:1fr}.gp-invite{align-items:stretch;flex-direction:column}.gp-invite .gp-btn{width:100%}.gp-hero-copy{max-width:78%}.gp-test-start{flex-wrap:wrap}.gp-test-start .gp-btn{flex:1}.gp-guest-header{font-size:13px}.gp-guest-header small{font-size:11px}.gp-person strong{font-size:13px}.gp-person small{font-size:11px}}
+.gp-answer-reveal{padding:16px;margin:0}.gp-answer-reveal h3{margin-bottom:8px}.gp-answer-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--gp-edge);padding:11px 0}.gp-answer-row div{min-width:0;overflow-wrap:anywhere}.gp-answer-row strong,.gp-answer-row small{display:block}.gp-answer-row b{white-space:nowrap;color:var(--tile);font-size:13px}
+.gp-room-list{display:grid;gap:9px}.gp-room-list .gp-active{margin-top:0}.gp-tv-invite{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 16px;margin-top:13px;background:#eaf1f7;border:1px solid #c5d7e5;border-radius:15px}.gp-tv-invite strong,.gp-tv-invite small{display:block}.gp-tv-invite small{font-size:12px;color:#45687a}.gp-tv-buttons{display:flex;flex-wrap:wrap;gap:7px}.gp-tv-preview-area{margin-top:12px}.gp-panel>h3+.gp-field{margin-bottom:14px}.gp-center>.gp-field{width:100%;max-width:420px}.gp-panel>.gp-field{margin:12px 0}.gp-panel>.gp-field+.gp-btn{margin-top:10px}
+@media(max-width:450px){.gp-tv-invite{align-items:stretch;flex-direction:column}.gp-tv-buttons{display:grid;grid-template-columns:1fr 1fr}}
+</style><style>/* Large, high-contrast spectator display; the same renderer can be previewed in test mode. */
+.tv-page{margin:0;background:#0f1928;color:#fff;font-family:system-ui,sans-serif;min-height:100vh}
+.tv-page *,.tv-screen *{box-sizing:border-box}.tv-toolbar{position:fixed;right:18px;bottom:14px;z-index:10}.tv-toolbar button{font:inherit;font-weight:700;color:#e7f2f5;background:#283b4b;border:1px solid #496170;border-radius:9px;padding:9px 15px;cursor:pointer}
+.tv-message{display:grid;place-content:center;min-height:80vh;text-align:center;padding:24px;color:#e6f5ff;font-family:system-ui,sans-serif}.tv-message h1{font-size:clamp(26px,5vw,68px)}.tv-message p{font-size:clamp(16px,2vw,26px);color:#acbdca}
+.tv-screen{--tv-accent:#8bd1ff;--tv-ink:#e9f4ff;--tv-muted:#b3c5d5;--tv-border:#ffffff21;background:radial-gradient(ellipse at 30% 0,#26425566,transparent 65%),#101c2d;color:var(--tv-ink);padding:clamp(18px,3.2vw,54px);font-family:system-ui,sans-serif;min-height:100vh;line-height:1.25;display:flex;flex-direction:column;gap:clamp(16px,2vw,30px);overflow:hidden}
+.tv-screen.bluff{--tv-accent:#ffc179}.tv-screen.comedy{--tv-accent:#d8b5ff}.tv-screen.impostor{--tv-accent:#89e5ba}
+.tv-screen h1,.tv-screen h2,.tv-screen p{margin:0;color:inherit;letter-spacing:normal}.tv-head,.tv-head>div,.tv-head-right,.tv-footer,.tv-stage-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.tv-head h1{font-size:clamp(25px,3.4vw,58px);font-weight:850;letter-spacing:-.05em}.tv-mark{display:grid;place-items:center;width:clamp(42px,5vw,80px);aspect-ratio:1;background:var(--tv-accent);color:#17293b;border-radius:18%;font-weight:900;font-size:clamp(30px,3.5vw,58px)}.tv-head-right{font-size:clamp(13px,1.5vw,23px);font-weight:750;white-space:nowrap}.tv-live{display:inline-flex;align-items:center;gap:8px;color:#a2fad2}.tv-live i{width:10px;height:10px;border-radius:50%;background:#70e3ad;box-shadow:0 0 12px #70e3ad;animation:tv-pulse 2s infinite}
+.tv-layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(12px,2vw,26px);flex:1;align-items:start}.tv-main,.tv-board{min-width:0;border:1px solid var(--tv-border);background:#ffffff09;border-radius:24px;padding:clamp(17px,2.3vw,40px);min-height:60vh}.tv-main{display:flex;flex-direction:column;gap:clamp(14px,1.8vw,26px)}.tv-stage-head{font-weight:800;color:var(--tv-accent);font-size:clamp(14px,1.7vw,27px);flex-wrap:wrap}.tv-stage-head b{color:var(--tv-muted);font-size:.9em}.tv-board h2{font-size:clamp(22px,2.5vw,38px);letter-spacing:-.025em;margin:0 0 18px}.tv-ranks,.tv-round-results{display:grid;gap:9px}.tv-rank{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:clamp(9px,1.15vw,17px);background:#ffffff0b;border:1px solid #ffffff12;border-radius:13px}.tv-rank:first-child{background:#ffffff14;border-color:var(--tv-accent)}.tv-rank>span{font-size:clamp(13px,1.3vw,20px);color:var(--tv-muted);font-variant-numeric:tabular-nums}.tv-rank strong{font-size:clamp(17px,1.65vw,27px);overflow-wrap:anywhere}.tv-rank b,.tv-round-results b{font-size:clamp(20px,2.3vw,38px);color:var(--tv-accent);font-variant-numeric:tabular-nums}.tv-combined,.tv-teams{margin-bottom:16px;background:#ffffff0b;padding:12px;border-radius:12px;font-size:clamp(16px,1.7vw,27px)}.tv-combined{display:flex;align-items:center;justify-content:space-between}.tv-combined b{color:var(--tv-accent);font-size:1.4em}.tv-teams{display:grid;gap:6px}.tv-teams div{display:flex;justify-content:space-between;color:#94d5ff}.tv-teams div:nth-child(2){color:#ffb7a6}.tv-lobby,.tv-finale{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:20px;flex:1;min-height:38vh}.tv-lobby h2,.tv-finale h2{font-size:clamp(38px,6vw,100px);letter-spacing:-.045em;overflow-wrap:anywhere}.tv-lobby p,.tv-finale p{font-size:clamp(16px,2vw,31px);color:var(--tv-muted)}.tv-symbol,.tv-finale>span{font-size:clamp(65px,9vw,140px);color:var(--tv-accent)}
+.tv-prompt-label{font-size:clamp(17px,1.8vw,29px);font-weight:700;color:var(--tv-muted);text-align:center}.tv-spectrum-ends,.tv-ticks{display:flex;justify-content:space-between;gap:15px;align-items:center}.tv-spectrum-ends{font-size:clamp(21px,3vw,48px);font-weight:850}.tv-spectrum-ends span{color:#a3d9ff;overflow-wrap:anywhere}.tv-spectrum-ends span:last-child{color:#ffbead;text-align:right}.tv-line{height:clamp(40px,5vw,85px);position:relative;margin:30px 14px 12px;border-radius:13px;background:linear-gradient(90deg,#298ecd,#a7d9ff,#eddade,#ffab93,#df654b)}.tv-target,.tv-guess{position:absolute;width:9px;height:120%;top:-10%;transform:translateX(-50%);border-radius:8px;background:#ffe575;border:2px solid #1b2c3c}.tv-target b,.tv-guess b{position:absolute;top:-27px;left:50%;transform:translateX(-50%);font-style:normal;background:#f4d26c;border-radius:6px;color:#231f11;font-size:clamp(12px,1.3vw,19px);padding:3px 8px;white-space:nowrap}.tv-guess{z-index:2;top:calc(12% + var(--lane,0)*7px);height:68%;background:#fefefe}.tv-guess b{background:#fefefe;display:none}.tv-ticks{margin:0 14px;color:var(--tv-muted);font-size:clamp(13px,1.5vw,23px)}.tv-clue,.tv-question,.tv-truth{padding:clamp(12px,1.8vw,27px);border:1px solid var(--tv-border);border-radius:16px;background:#ffffff0d;text-align:center;overflow-wrap:anywhere}.tv-clue,.tv-question{font-size:clamp(26px,4vw,65px);font-weight:820;letter-spacing:-.035em}.tv-truth small{color:var(--tv-accent);font-weight:800;font-size:clamp(12px,1.3vw,19px)}.tv-truth h2{font-size:clamp(28px,3.2vw,49px);margin:6px 0}.tv-truth p,.tv-hint{font-size:clamp(16px,1.7vw,26px);color:var(--tv-muted);line-height:1.35}.tv-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tv-options>div{padding:15px;border-radius:12px;background:#ffffff10;font-size:clamp(17px,2vw,28px);overflow-wrap:anywhere}.tv-options small,.tv-round-results small{display:block;color:var(--tv-muted);font-size:.72em;margin-bottom:4px}.tv-round-results>div{display:flex;justify-content:space-between;align-items:center;gap:15px;background:#ffffff10;border-radius:13px;padding:12px 17px;overflow-wrap:anywhere}.tv-round-results span{min-width:0;font-size:clamp(17px,2vw,30px)}.tv-round-results b{white-space:nowrap}.tv-progress>span{font-size:clamp(15px,1.8vw,25px);font-weight:750;color:var(--tv-muted)}.tv-progress>div{margin-top:14px;height:12px;border-radius:20px;background:#ffffff19;overflow:hidden}.tv-progress i{height:100%;display:block;background:var(--tv-accent);transition:width .3s ease}.tv-footer{font-size:clamp(12px,1.2vw,19px);color:var(--tv-muted);padding-right:110px}.tv-animate .tv-round-results>div,.tv-animate .tv-rank{animation:tv-rise .45s both;animation-delay:var(--delay,0ms)}.tv-animate .tv-target,.tv-animate .tv-finale>span{animation:tv-pop .55s ease-out both}@keyframes tv-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes tv-pop{from{opacity:.1;scale:.5}to{opacity:1;scale:1}}@keyframes tv-pulse{50%{opacity:.5}}
+.tv-preview{min-height:0;border-radius:18px;padding:18px;gap:12px}.tv-preview .tv-layout{gap:10px}.tv-preview .tv-main,.tv-preview .tv-board{min-height:0;padding:14px;border-radius:14px}.tv-preview .tv-head h1{font-size:24px}.tv-preview .tv-head-right{font-size:11px}.tv-preview .tv-mark{width:36px;font-size:24px}.tv-preview .tv-stage-head{font-size:15px}.tv-preview .tv-rank strong,.tv-preview .tv-rank b,.tv-preview .tv-round-results span,.tv-preview .tv-round-results b{font-size:15px}.tv-preview .tv-lobby,.tv-preview .tv-finale{min-height:150px}.tv-preview .tv-lobby h2,.tv-preview .tv-finale h2{font-size:34px}.tv-preview .tv-lobby p,.tv-preview .tv-finale p,.tv-preview .tv-question,.tv-preview .tv-clue,.tv-preview .tv-hint{font-size:16px;color:inherit}.tv-preview .tv-footer{padding-right:0;font-size:10px}
+@media(max-width:750px){.tv-layout{grid-template-columns:1fr}.tv-main,.tv-board{min-height:0}.tv-head{flex-wrap:wrap}.tv-ranks{grid-template-columns:repeat(2,minmax(0,1fr))}.tv-rank{gap:6px}.tv-rank strong,.tv-rank b{font-size:15px}.tv-options{grid-template-columns:1fr}.tv-footer{padding-right:0;margin-bottom:25px}.tv-preview .tv-ranks{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.tv-screen *{animation:none!important;transition:none!important}}
+@media(min-width:751px){.tv-board.dense .tv-ranks,.tv-round-results.dense{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tv-board.dense .tv-rank{gap:5px;padding:9px 7px}.tv-board.dense .tv-rank strong{font-size:clamp(12px,1.15vw,21px)}.tv-board.dense .tv-rank b{font-size:clamp(16px,1.5vw,26px)}.tv-round-results.dense>div{padding:8px 10px}.tv-round-results.dense span,.tv-round-results.dense b{font-size:clamp(14px,1.5vw,24px)}}
+</style></head><body class="gp-guest-page"><header class="gp-guest-header"><span>Household Hub · Game night</span><small>Local test</small></header><main class="gp-guest-main"><div id="partyRoot" class="gp-root"></div></main><script>
+const M_wave_prompts=(()=>{
+const prompts = {
+ "Everyday life": [
+  {
+   "context": "Morning routine",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Morning routine",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Morning routine",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Morning routine",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Morning routine",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Laundry",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Laundry",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Laundry",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Laundry",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Laundry",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Grocery shopping",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Grocery shopping",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Grocery shopping",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Grocery shopping",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Grocery shopping",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Cleaning",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Cleaning",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Cleaning",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Cleaning",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Cleaning",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Cooking dinner",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Cooking dinner",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Cooking dinner",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Cooking dinner",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Cooking dinner",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Commuting",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Commuting",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Commuting",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Commuting",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Commuting",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Getting dressed",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Getting dressed",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Getting dressed",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Getting dressed",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Getting dressed",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Making the bed",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Making the bed",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Making the bed",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Making the bed",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Making the bed",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Taking a shower",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Taking a shower",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Taking a shower",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Taking a shower",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Taking a shower",
+   "left": "Boring",
+   "right": "Enjoyable"
+  },
+  {
+   "context": "Doing dishes",
+   "left": "Easy",
+   "right": "Difficult"
+  },
+  {
+   "context": "Doing dishes",
+   "left": "Relaxing",
+   "right": "Stressful"
+  },
+  {
+   "context": "Doing dishes",
+   "left": "Quick",
+   "right": "Slow"
+  },
+  {
+   "context": "Doing dishes",
+   "left": "Unimportant",
+   "right": "Essential"
+  },
+  {
+   "context": "Doing dishes",
+   "left": "Boring",
+   "right": "Enjoyable"
+  }
+ ],
+ "Food & drink": [
+  {
+   "context": "Breakfast",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Breakfast",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Breakfast",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Breakfast",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Breakfast",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Pizza toppings",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Pizza toppings",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Pizza toppings",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Pizza toppings",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Pizza toppings",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Sandwiches",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Sandwiches",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Sandwiches",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Sandwiches",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Sandwiches",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Desserts",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Desserts",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Desserts",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Desserts",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Desserts",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Snacks",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Snacks",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Snacks",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Snacks",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Snacks",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Drinks",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Drinks",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Drinks",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Drinks",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Drinks",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Restaurant meals",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Restaurant meals",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Restaurant meals",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Restaurant meals",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Restaurant meals",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Soups",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Soups",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Soups",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Soups",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Soups",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Fruit",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Fruit",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Fruit",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Fruit",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Fruit",
+   "left": "Everyday",
+   "right": "Special occasion"
+  },
+  {
+   "context": "Party food",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Party food",
+   "left": "Plain",
+   "right": "Flavorful"
+  },
+  {
+   "context": "Party food",
+   "left": "Light",
+   "right": "Filling"
+  },
+  {
+   "context": "Party food",
+   "left": "Healthy",
+   "right": "Indulgent"
+  },
+  {
+   "context": "Party food",
+   "left": "Everyday",
+   "right": "Special occasion"
+  }
+ ],
+ "Animals": [
+  {
+   "context": "Pets",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Pets",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Pets",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Pets",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Pets",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Farm animals",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Farm animals",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Farm animals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Farm animals",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Farm animals",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Ocean animals",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Ocean animals",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Ocean animals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Ocean animals",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Ocean animals",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Birds",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Birds",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Birds",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Birds",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Birds",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Insects",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Insects",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Insects",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Insects",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Insects",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Reptiles",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Reptiles",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Reptiles",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Reptiles",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Reptiles",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Wild mammals",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Wild mammals",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Wild mammals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Wild mammals",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Wild mammals",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Baby animals",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Baby animals",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Baby animals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Baby animals",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Baby animals",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Zoo animals",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Zoo animals",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Zoo animals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Zoo animals",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Zoo animals",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  },
+  {
+   "context": "Forest animals",
+   "left": "Tiny",
+   "right": "Huge"
+  },
+  {
+   "context": "Forest animals",
+   "left": "Gentle",
+   "right": "Fierce"
+  },
+  {
+   "context": "Forest animals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Forest animals",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Forest animals",
+   "left": "Ordinary",
+   "right": "Fascinating"
+  }
+ ],
+ "Nature": [
+  {
+   "context": "Trees",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Trees",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Trees",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Trees",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Trees",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Flowers",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Flowers",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Flowers",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Flowers",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Flowers",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Mountains",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Mountains",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Mountains",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Mountains",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Mountains",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Beaches",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Beaches",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Beaches",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Beaches",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Beaches",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Rivers",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Rivers",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Rivers",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Rivers",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Rivers",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Forests",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Forests",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Forests",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Forests",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Forests",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Deserts",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Deserts",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Deserts",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Deserts",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Deserts",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Lakes",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Lakes",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Lakes",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Lakes",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Lakes",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Waterfalls",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Waterfalls",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Waterfalls",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Waterfalls",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Waterfalls",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  },
+  {
+   "context": "Natural landmarks",
+   "left": "Small",
+   "right": "Massive"
+  },
+  {
+   "context": "Natural landmarks",
+   "left": "Peaceful",
+   "right": "Intense"
+  },
+  {
+   "context": "Natural landmarks",
+   "left": "Common",
+   "right": "Rare"
+  },
+  {
+   "context": "Natural landmarks",
+   "left": "Easy to reach",
+   "right": "Remote"
+  },
+  {
+   "context": "Natural landmarks",
+   "left": "Unimpressive",
+   "right": "Spectacular"
+  }
+ ],
+ "Entertainment": [
+  {
+   "context": "Movies",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Movies",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Movies",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Movies",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Movies",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "TV shows",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "TV shows",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "TV shows",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "TV shows",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "TV shows",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Board games",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Board games",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Board games",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Board games",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Board games",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Video games",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Video games",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Video games",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Video games",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Video games",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Concerts",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Concerts",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Concerts",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Concerts",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Concerts",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Podcasts",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Podcasts",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Podcasts",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Podcasts",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Podcasts",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Books",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Books",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Books",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Books",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Books",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Comedy shows",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Comedy shows",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Comedy shows",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Comedy shows",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Comedy shows",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Musicals",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Musicals",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Musicals",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Musicals",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Musicals",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Magic shows",
+   "left": "Boring",
+   "right": "Captivating"
+  },
+  {
+   "context": "Magic shows",
+   "left": "Forgettable",
+   "right": "Iconic"
+  },
+  {
+   "context": "Magic shows",
+   "left": "Serious",
+   "right": "Silly"
+  },
+  {
+   "context": "Magic shows",
+   "left": "Niche",
+   "right": "Mainstream"
+  },
+  {
+   "context": "Magic shows",
+   "left": "Predictable",
+   "right": "Surprising"
+  }
+ ],
+ "Relationships": [
+  {
+   "context": "Date ideas",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Date ideas",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Date ideas",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Date ideas",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Date ideas",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Gifts",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Gifts",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Gifts",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Gifts",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Gifts",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Compliments",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Compliments",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Compliments",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Compliments",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Compliments",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Anniversaries",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Anniversaries",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Anniversaries",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Anniversaries",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Anniversaries",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "First dates",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "First dates",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "First dates",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "First dates",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "First dates",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Family traditions",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Family traditions",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Family traditions",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Family traditions",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Family traditions",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Apologies",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Apologies",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Apologies",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Apologies",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Apologies",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Surprises",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Surprises",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Surprises",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Surprises",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Surprises",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Acts of kindness",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Acts of kindness",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Acts of kindness",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Acts of kindness",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Acts of kindness",
+   "left": "Low effort",
+   "right": "High effort"
+  },
+  {
+   "context": "Conversation starters",
+   "left": "Casual",
+   "right": "Romantic"
+  },
+  {
+   "context": "Conversation starters",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Conversation starters",
+   "left": "Awkward",
+   "right": "Natural"
+  },
+  {
+   "context": "Conversation starters",
+   "left": "Forgettable",
+   "right": "Memorable"
+  },
+  {
+   "context": "Conversation starters",
+   "left": "Low effort",
+   "right": "High effort"
+  }
+ ],
+ "Home & living": [
+  {
+   "context": "Furniture",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Furniture",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Furniture",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Furniture",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Furniture",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Kitchen appliances",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Kitchen appliances",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Kitchen appliances",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Kitchen appliances",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Kitchen appliances",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Home decor",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Home decor",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Home decor",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Home decor",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Home decor",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Lighting",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Lighting",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Lighting",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Lighting",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Lighting",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Flooring",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Flooring",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Flooring",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Flooring",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Flooring",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Storage ideas",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Storage ideas",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Storage ideas",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Storage ideas",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Storage ideas",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Garden features",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Garden features",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Garden features",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Garden features",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Garden features",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Bathroom upgrades",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Bathroom upgrades",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Bathroom upgrades",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Bathroom upgrades",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Bathroom upgrades",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Bedroom upgrades",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Bedroom upgrades",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Bedroom upgrades",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Bedroom upgrades",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Bedroom upgrades",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  },
+  {
+   "context": "Home projects",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Home projects",
+   "left": "Practical",
+   "right": "Luxurious"
+  },
+  {
+   "context": "Home projects",
+   "left": "Old-fashioned",
+   "right": "Modern"
+  },
+  {
+   "context": "Home projects",
+   "left": "Small",
+   "right": "Large"
+  },
+  {
+   "context": "Home projects",
+   "left": "Easy to maintain",
+   "right": "High maintenance"
+  }
+ ],
+ "Travel": [
+  {
+   "context": "Vacation destinations",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Vacation destinations",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Vacation destinations",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Vacation destinations",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Vacation destinations",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Road trips",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Road trips",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Road trips",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Road trips",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Road trips",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Hotels",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Hotels",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Hotels",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Hotels",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Hotels",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Camping spots",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Camping spots",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Camping spots",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Camping spots",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Camping spots",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Tourist attractions",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Tourist attractions",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Tourist attractions",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Tourist attractions",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Tourist attractions",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Airports",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Airports",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Airports",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Airports",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Airports",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Travel activities",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Travel activities",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Travel activities",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Travel activities",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Travel activities",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Weekend getaways",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Weekend getaways",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Weekend getaways",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Weekend getaways",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Weekend getaways",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Cruises",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Cruises",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Cruises",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Cruises",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Cruises",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  },
+  {
+   "context": "Souvenirs",
+   "left": "Budget",
+   "right": "Luxury"
+  },
+  {
+   "context": "Souvenirs",
+   "left": "Relaxing",
+   "right": "Adventurous"
+  },
+  {
+   "context": "Souvenirs",
+   "left": "Nearby",
+   "right": "Far away"
+  },
+  {
+   "context": "Souvenirs",
+   "left": "Crowded",
+   "right": "Secluded"
+  },
+  {
+   "context": "Souvenirs",
+   "left": "Ordinary",
+   "right": "Unforgettable"
+  }
+ ],
+ "Work & school": [
+  {
+   "context": "Jobs",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Jobs",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Jobs",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Jobs",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Jobs",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "School subjects",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "School subjects",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "School subjects",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "School subjects",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "School subjects",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Meetings",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Meetings",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Meetings",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Meetings",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Meetings",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Work tasks",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Work tasks",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Work tasks",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Work tasks",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Work tasks",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Office supplies",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Office supplies",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Office supplies",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Office supplies",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Office supplies",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Presentations",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Presentations",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Presentations",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Presentations",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Presentations",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Homework",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Homework",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Homework",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Homework",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Homework",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Training courses",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Training courses",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Training courses",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Training courses",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Training courses",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Projects",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Projects",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Projects",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Projects",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Projects",
+   "left": "Informal",
+   "right": "Formal"
+  },
+  {
+   "context": "Workplace perks",
+   "left": "Easy",
+   "right": "Challenging"
+  },
+  {
+   "context": "Workplace perks",
+   "left": "Boring",
+   "right": "Engaging"
+  },
+  {
+   "context": "Workplace perks",
+   "left": "Low pressure",
+   "right": "High pressure"
+  },
+  {
+   "context": "Workplace perks",
+   "left": "Useless",
+   "right": "Valuable"
+  },
+  {
+   "context": "Workplace perks",
+   "left": "Informal",
+   "right": "Formal"
+  }
+ ],
+ "Technology": [
+  {
+   "context": "Phones",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Phones",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Phones",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Phones",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Phones",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Computers",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Computers",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Computers",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Computers",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Computers",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Apps",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Apps",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Apps",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Apps",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Apps",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Websites",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Websites",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Websites",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Websites",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Websites",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Robots",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Robots",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Robots",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Robots",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Robots",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Smart home gadgets",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Smart home gadgets",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Smart home gadgets",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Smart home gadgets",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Smart home gadgets",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Video game consoles",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Video game consoles",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Video game consoles",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Video game consoles",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Video game consoles",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Cameras",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Cameras",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Cameras",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Cameras",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Cameras",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Headphones",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Headphones",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Headphones",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Headphones",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Headphones",
+   "left": "Unreliable",
+   "right": "Reliable"
+  },
+  {
+   "context": "Inventions",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Inventions",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Inventions",
+   "left": "Outdated",
+   "right": "Futuristic"
+  },
+  {
+   "context": "Inventions",
+   "left": "Unnecessary",
+   "right": "Essential"
+  },
+  {
+   "context": "Inventions",
+   "left": "Unreliable",
+   "right": "Reliable"
+  }
+ ],
+ "Sports & fitness": [
+  {
+   "context": "Sports",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Sports",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Sports",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Sports",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Sports",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Exercises",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Exercises",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Exercises",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Exercises",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Exercises",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Outdoor activities",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Outdoor activities",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Outdoor activities",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Outdoor activities",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Outdoor activities",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Gym equipment",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Gym equipment",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Gym equipment",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Gym equipment",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Gym equipment",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Athletes",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Athletes",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Athletes",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Athletes",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Athletes",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Fitness goals",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Fitness goals",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Fitness goals",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Fitness goals",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Fitness goals",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Warmups",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Warmups",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Warmups",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Warmups",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Warmups",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Team activities",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Team activities",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Team activities",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Team activities",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Team activities",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Races",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Races",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Races",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Races",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Races",
+   "left": "Safe",
+   "right": "Risky"
+  },
+  {
+   "context": "Sports venues",
+   "left": "Easy",
+   "right": "Exhausting"
+  },
+  {
+   "context": "Sports venues",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Sports venues",
+   "left": "Low skill",
+   "right": "High skill"
+  },
+  {
+   "context": "Sports venues",
+   "left": "Relaxed",
+   "right": "Competitive"
+  },
+  {
+   "context": "Sports venues",
+   "left": "Safe",
+   "right": "Risky"
+  }
+ ],
+ "Music": [
+  {
+   "context": "Songs",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Songs",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Songs",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Songs",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Songs",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Instruments",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Instruments",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Instruments",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Instruments",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Instruments",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Bands",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Bands",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Bands",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Bands",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Bands",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Singers",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Singers",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Singers",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Singers",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Singers",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Albums",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Albums",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Albums",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Albums",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Albums",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Music genres",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Music genres",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Music genres",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Music genres",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Music genres",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Dance songs",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Dance songs",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Dance songs",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Dance songs",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Dance songs",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Concert venues",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Concert venues",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Concert venues",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Concert venues",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Concert venues",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Soundtracks",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Soundtracks",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Soundtracks",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Soundtracks",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Soundtracks",
+   "left": "Obscure",
+   "right": "Famous"
+  },
+  {
+   "context": "Karaoke songs",
+   "left": "Quiet",
+   "right": "Loud"
+  },
+  {
+   "context": "Karaoke songs",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Karaoke songs",
+   "left": "Slow",
+   "right": "Fast"
+  },
+  {
+   "context": "Karaoke songs",
+   "left": "Simple",
+   "right": "Complex"
+  },
+  {
+   "context": "Karaoke songs",
+   "left": "Obscure",
+   "right": "Famous"
+  }
+ ],
+ "Fashion": [
+  {
+   "context": "Shoes",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Shoes",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Shoes",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Shoes",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Shoes",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Hats",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Hats",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Hats",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Hats",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Hats",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Shirts",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Shirts",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Shirts",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Shirts",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Shirts",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Pants",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Pants",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Pants",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Pants",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Pants",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Jackets",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Jackets",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Jackets",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Jackets",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Jackets",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Accessories",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Accessories",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Accessories",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Accessories",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Accessories",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Hairstyles",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Hairstyles",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Hairstyles",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Hairstyles",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Hairstyles",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Formal outfits",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Formal outfits",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Formal outfits",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Formal outfits",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Formal outfits",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Casual outfits",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Casual outfits",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Casual outfits",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Casual outfits",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Casual outfits",
+   "left": "Casual",
+   "right": "Formal"
+  },
+  {
+   "context": "Costumes",
+   "left": "Plain",
+   "right": "Flashy"
+  },
+  {
+   "context": "Costumes",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Costumes",
+   "left": "Comfortable",
+   "right": "Uncomfortable"
+  },
+  {
+   "context": "Costumes",
+   "left": "Traditional",
+   "right": "Trendy"
+  },
+  {
+   "context": "Costumes",
+   "left": "Casual",
+   "right": "Formal"
+  }
+ ],
+ "Weather & seasons": [
+  {
+   "context": "Summer days",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Summer days",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Summer days",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Summer days",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Summer days",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Winter days",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Winter days",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Winter days",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Winter days",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Winter days",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Rainstorms",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Rainstorms",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Rainstorms",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Rainstorms",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Rainstorms",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Snowstorms",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Snowstorms",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Snowstorms",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Snowstorms",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Snowstorms",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Windy days",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Windy days",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Windy days",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Windy days",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Windy days",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Spring weather",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Spring weather",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Spring weather",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Spring weather",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Spring weather",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Autumn weather",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Autumn weather",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Autumn weather",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Autumn weather",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Autumn weather",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Clouds",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Clouds",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Clouds",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Clouds",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Clouds",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Fog",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Fog",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Fog",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Fog",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Fog",
+   "left": "Ordinary",
+   "right": "Memorable"
+  },
+  {
+   "context": "Thunderstorms",
+   "left": "Mild",
+   "right": "Extreme"
+  },
+  {
+   "context": "Thunderstorms",
+   "left": "Pleasant",
+   "right": "Miserable"
+  },
+  {
+   "context": "Thunderstorms",
+   "left": "Calm",
+   "right": "Chaotic"
+  },
+  {
+   "context": "Thunderstorms",
+   "left": "Brief",
+   "right": "Long-lasting"
+  },
+  {
+   "context": "Thunderstorms",
+   "left": "Ordinary",
+   "right": "Memorable"
+  }
+ ],
+ "Childhood": [
+  {
+   "context": "Toys",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Toys",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Toys",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Toys",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Toys",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Playground activities",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Playground activities",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Playground activities",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Playground activities",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Playground activities",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "School memories",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "School memories",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "School memories",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "School memories",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "School memories",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Birthday parties",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Birthday parties",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Birthday parties",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Birthday parties",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Birthday parties",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Cartoons",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Cartoons",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Cartoons",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Cartoons",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Cartoons",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Childhood snacks",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Childhood snacks",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Childhood snacks",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Childhood snacks",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Childhood snacks",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Kids books",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Kids books",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Kids books",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Kids books",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Kids books",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Family outings",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Family outings",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Family outings",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Family outings",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Family outings",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Crafts",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Crafts",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Crafts",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Crafts",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Crafts",
+   "left": "Quiet",
+   "right": "Noisy"
+  },
+  {
+   "context": "Childhood games",
+   "left": "Simple",
+   "right": "Elaborate"
+  },
+  {
+   "context": "Childhood games",
+   "left": "Calm",
+   "right": "Exciting"
+  },
+  {
+   "context": "Childhood games",
+   "left": "Forgettable",
+   "right": "Nostalgic"
+  },
+  {
+   "context": "Childhood games",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Childhood games",
+   "left": "Quiet",
+   "right": "Noisy"
+  }
+ ],
+ "Fantasy & imagination": [
+  {
+   "context": "Superpowers",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Superpowers",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Superpowers",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Superpowers",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Superpowers",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Magic spells",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Magic spells",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Magic spells",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Magic spells",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Magic spells",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Fantasy creatures",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Fantasy creatures",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Fantasy creatures",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Fantasy creatures",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Fantasy creatures",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Imaginary worlds",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Imaginary worlds",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Imaginary worlds",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Imaginary worlds",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Imaginary worlds",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Fictional heroes",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Fictional heroes",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Fictional heroes",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Fictional heroes",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Fictional heroes",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Villains",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Villains",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Villains",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Villains",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Villains",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Space adventures",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Space adventures",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Space adventures",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Space adventures",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Space adventures",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Treasure",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Treasure",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Treasure",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Treasure",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Treasure",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Magical objects",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Magical objects",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Magical objects",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Magical objects",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Magical objects",
+   "left": "Plausible",
+   "right": "Impossible"
+  },
+  {
+   "context": "Fantasy quests",
+   "left": "Weak",
+   "right": "Powerful"
+  },
+  {
+   "context": "Fantasy quests",
+   "left": "Ordinary",
+   "right": "Extraordinary"
+  },
+  {
+   "context": "Fantasy quests",
+   "left": "Friendly",
+   "right": "Scary"
+  },
+  {
+   "context": "Fantasy quests",
+   "left": "Silly",
+   "right": "Serious"
+  },
+  {
+   "context": "Fantasy quests",
+   "left": "Plausible",
+   "right": "Impossible"
+  }
+ ],
+ "Money & shopping": [
+  {
+   "context": "Groceries",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Groceries",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Groceries",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Groceries",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Groceries",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Electronics",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Electronics",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Electronics",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Electronics",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Electronics",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Furniture purchases",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Furniture purchases",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Furniture purchases",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Furniture purchases",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Furniture purchases",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Clothing purchases",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Clothing purchases",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Clothing purchases",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Clothing purchases",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Clothing purchases",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Gifts",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Gifts",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Gifts",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Gifts",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Gifts",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Subscriptions",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Subscriptions",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Subscriptions",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Subscriptions",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Subscriptions",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Cars",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Cars",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Cars",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Cars",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Cars",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Home upgrades",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Home upgrades",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Home upgrades",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Home upgrades",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Home upgrades",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Vacation purchases",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Vacation purchases",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Vacation purchases",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Vacation purchases",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Vacation purchases",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  },
+  {
+   "context": "Hobbies",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Hobbies",
+   "left": "Need",
+   "right": "Want"
+  },
+  {
+   "context": "Hobbies",
+   "left": "Bad value",
+   "right": "Great value"
+  },
+  {
+   "context": "Hobbies",
+   "left": "Impulse",
+   "right": "Planned"
+  },
+  {
+   "context": "Hobbies",
+   "left": "Forgettable",
+   "right": "Worth remembering"
+  }
+ ],
+ "Feelings & personality": [
+  {
+   "context": "Social situations",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Social situations",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Social situations",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Social situations",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Social situations",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Challenges",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Challenges",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Challenges",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Challenges",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Challenges",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Unexpected news",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Unexpected news",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Unexpected news",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Unexpected news",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Unexpected news",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Celebrations",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Celebrations",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Celebrations",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Celebrations",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Celebrations",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Conversations",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Conversations",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Conversations",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Conversations",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Conversations",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "First impressions",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "First impressions",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "First impressions",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "First impressions",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "First impressions",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Decisions",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Decisions",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Decisions",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Decisions",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Decisions",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Compliments",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Compliments",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Compliments",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Compliments",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Compliments",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "Memories",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "Memories",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "Memories",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "Memories",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "Memories",
+   "left": "Minor",
+   "right": "Life-changing"
+  },
+  {
+   "context": "New experiences",
+   "left": "Calming",
+   "right": "Stressful"
+  },
+  {
+   "context": "New experiences",
+   "left": "Sad",
+   "right": "Happy"
+  },
+  {
+   "context": "New experiences",
+   "left": "Awkward",
+   "right": "Comfortable"
+  },
+  {
+   "context": "New experiences",
+   "left": "Predictable",
+   "right": "Surprising"
+  },
+  {
+   "context": "New experiences",
+   "left": "Minor",
+   "right": "Life-changing"
+  }
+ ],
+ "Objects & size": [
+  {
+   "context": "Things in a kitchen",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a kitchen",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a kitchen",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a kitchen",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a kitchen",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in a garage",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a garage",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a garage",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a garage",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a garage",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in a backpack",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a backpack",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a backpack",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a backpack",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a backpack",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in a park",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a park",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a park",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a park",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a park",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in a bedroom",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a bedroom",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a bedroom",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a bedroom",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a bedroom",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in an office",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in an office",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in an office",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in an office",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in an office",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in a store",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a store",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a store",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a store",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a store",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things in a car",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things in a car",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things in a car",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things in a car",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things in a car",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things at a beach",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things at a beach",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things at a beach",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things at a beach",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things at a beach",
+   "left": "Cheap",
+   "right": "Expensive"
+  },
+  {
+   "context": "Things on a farm",
+   "left": "Very small",
+   "right": "Very big"
+  },
+  {
+   "context": "Things on a farm",
+   "left": "Light",
+   "right": "Heavy"
+  },
+  {
+   "context": "Things on a farm",
+   "left": "Soft",
+   "right": "Hard"
+  },
+  {
+   "context": "Things on a farm",
+   "left": "Fragile",
+   "right": "Durable"
+  },
+  {
+   "context": "Things on a farm",
+   "left": "Cheap",
+   "right": "Expensive"
+  }
+ ],
+ "Wild cards": [
+  {
+   "context": "Party ideas",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Party ideas",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Party ideas",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Party ideas",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Party ideas",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to collect",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to collect",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to collect",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to collect",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to collect",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to photograph",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to photograph",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to photograph",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to photograph",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to photograph",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to name a pet",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to name a pet",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to name a pet",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to name a pet",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to name a pet",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to do on a day off",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to do on a day off",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to do on a day off",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to do on a day off",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to do on a day off",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to find in a mystery box",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to find in a mystery box",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to find in a mystery box",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to find in a mystery box",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to find in a mystery box",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to bring to an island",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to bring to an island",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to bring to an island",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to bring to an island",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to bring to an island",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to put in a time capsule",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to put in a time capsule",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to put in a time capsule",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to put in a time capsule",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to put in a time capsule",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to invent",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to invent",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to invent",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to invent",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to invent",
+   "left": "Common",
+   "right": "Unique"
+  },
+  {
+   "context": "Things to give as a prize",
+   "left": "Ordinary",
+   "right": "Bizarre"
+  },
+  {
+   "context": "Things to give as a prize",
+   "left": "Practical",
+   "right": "Ridiculous"
+  },
+  {
+   "context": "Things to give as a prize",
+   "left": "Cheap",
+   "right": "Priceless"
+  },
+  {
+   "context": "Things to give as a prize",
+   "left": "Boring",
+   "right": "Exciting"
+  },
+  {
+   "context": "Things to give as a prize",
+   "left": "Common",
+   "right": "Unique"
+  }
+ ]
+};
+
+return {prompts};
+})();
+const M_game_content=(()=>{
+const {prompts: wavePrompts}=M_wave_prompts;
+const games={
+ wavelength:{title:'Same Wavelength',icon:'↔',theme:'wave',tag:'Connection',min:2,description:'Match a clue to a hidden spot on the spectrum.',how:'One player sees a hidden target, then gives a clue. Everyone else slides to a guess. Closeness earns points.',color:'#2c8fca'},
+ bluff:{title:'Tall Tales',icon:'✦',theme:'bluff',tag:'Bluffing',min:3,description:'Can your invented answer fool the room?',how:'Write a believable fake answer. All answers are shuffled together with the truth. Find the real answer and earn bonus points when someone picks your fake.',color:'#b97437'},
+ comedy:{title:'Punchline',icon:'✷',theme:'comedy',tag:'Comedy',min:3,description:'Turn ridiculous situations into memorable jokes.',how:'Everyone writes an answer to a prompt, then votes for a favorite. The reveal shows the authors and the votes. Every vote earns a point.',color:'#a45cc6'},
+ impostor:{title:'Odd One Out',icon:'◉',theme:'impostor',tag:'Deduction',min:3,description:'Give a clue, read the room, and spot the outsider.',how:'Most players know a secret word. One knows only its category. Share clues, then vote for the outsider. If caught, they get one chance to identify the word.',color:'#2d9a78'}
+};
+const trivia=[
+['What is the only mammal capable of sustained powered flight?','Bat','Bats fly using wings formed by a membrane supported by their fingers.'],
+['Which planet completes one rotation in the shortest time?','Jupiter','Jupiter rotates in roughly ten hours.'],
+['What is the largest organ of the human body?','Skin','Skin covers the body and helps regulate temperature.'],
+['Which chemical element has the symbol Au?','Gold','Au comes from the Latin word aurum.'],
+['What sea creature has eight arms and three hearts?','Octopus','Two hearts pump blood to the gills; one circulates it through the body.'],
+['What is the capital of Iceland?','Reykjavik','Reykjavík is Iceland’s capital.'],
+['What is the smallest prime number?','2','Two is the only even prime number.'],
+['What is Saturn’s largest moon?','Titan','Titan has a thick atmosphere.'],
+['What instrument measures atmospheric pressure?','Barometer','Barometers help track changes in atmospheric pressure.'],
+['What is the hardest natural mineral on the Mohs scale?','Diamond','Diamond occupies the top of the Mohs hardness scale.'],
+['What is the largest species of penguin?','Emperor penguin','Emperor penguins are native to Antarctica.'],
+['Which continent has no native land reptiles?','Antarctica','Its extreme cold prevents native land reptiles.'],
+['Which gas makes up most of Earth’s atmosphere?','Nitrogen','It makes up roughly 78 percent of dry air.'],
+['What is the largest ocean on Earth?','Pacific Ocean','The Pacific is larger than any other ocean.'],
+['Which part of a plant usually absorbs water from the soil?','Roots','Roots absorb water and dissolved minerals.'],
+['What kind of animal is a Komodo dragon?','Lizard','It is a species of monitor lizard.'],
+['What is the main ingredient in hummus?','Chickpeas','Chickpeas are blended with tahini and other ingredients.'],
+['Which musical instrument typically has 88 keys?','Piano','A standard modern piano has 52 white and 36 black keys.'],
+['Which planet is famous for its prominent ring system?','Saturn','Saturn’s rings are largely made of ice and rock particles.'],
+['What is the name of a shape with eight sides?','Octagon','An octagon has eight sides.'],
+['Which metal is liquid at typical room temperature?','Mercury','Mercury has a freezing point well below room temperature.'],
+['Which language is primarily spoken in Brazil?','Portuguese','Portuguese is Brazil’s official language.'],
+['What does a thermometer measure?','Temperature','Thermometers quantify how hot or cold something is.'],
+['What is the largest species of bear by average body size?','Polar bear','Polar bears are among the largest living land carnivores.'],
+['Which animal is known for building dams?','Beaver','Beavers use wood and mud to construct dams.'],
+['What is the name of the process by which plants use sunlight to make sugars?','Photosynthesis','Plants use light energy to convert water and carbon dioxide into sugars.'],
+['What is the smallest ocean?','Arctic Ocean','The Arctic Ocean surrounds the North Pole.'],
+['Which instrument has strings and is played with a bow, resting under the chin?','Violin','The violin is a bowed string instrument.'],
+['Which planet is closest to the Sun?','Mercury','Mercury orbits inside the orbit of Venus.'],
+['What is the largest living animal?','Blue whale','Blue whales are the largest known animals.'],
+['What is the chemical symbol for oxygen?','O','Oxygen has atomic number eight.'],
+['Which country is home to the city of Kyoto?','Japan','Kyoto was once Japan’s capital.'],
+['What is the name for molten rock below Earth’s surface?','Magma','Once it reaches the surface, it is called lava.'],
+['What does a seismograph record?','Ground motion','Seismographs record shaking caused by seismic waves.'],
+['What is the smallest unit of a chemical element that retains its identity?','Atom','Atoms contain a nucleus surrounded by electrons.'],
+['Which fruit is dried to make a prune?','Plum','Prunes are dried plums.'],
+['What is the name of a baby kangaroo?','Joey','A young kangaroo develops in its mother’s pouch.'],
+['What is the conventional name for the longest side of a right triangle?','Hypotenuse','It lies opposite the right angle.'],
+['What do bees collect from flowers to make honey?','Nectar','Bees process nectar into honey.'],
+['What is the main ingredient in traditional guacamole?','Avocado','Mashed avocado is the base.'],
+['What is the capital of Canada?','Ottawa','Ottawa is in Ontario.'],
+['Which animal group includes frogs and salamanders?','Amphibians','Amphibians typically have a life cycle involving water.'],
+['What is the name of the line dividing Earth into Northern and Southern Hemispheres?','Equator','The equator is at zero degrees latitude.'],
+['What is a group of lions called?','Pride','Lions are social cats living in groups called prides.'],
+['What is the chemical formula for water?','H2O','Each molecule contains two hydrogen atoms and one oxygen atom.'],
+['Which instrument has a slide used to change pitch?','Trombone','A trombone changes its tubing length using a slide.'],
+['Which country contains the city of Barcelona?','Spain','Barcelona is in Catalonia.'],
+['What is the largest planet in our solar system?','Jupiter','Jupiter has more mass than any other planet in our solar system.'],
+['What is the name for a word that reads the same forwards and backwards?','Palindrome','Examples include level and radar.'],
+['Which food is traditionally made by fermenting milk with bacterial cultures?','Yogurt','Cultures convert lactose into lactic acid.']
+];
+const jokes=[
+'The most confusing thing to find in a hotel room','A sign you definitely hired the wrong magician','The worst possible name for a dentist','A ridiculous reason to call a family meeting','The slogan for a restaurant that only serves toast','A new Olympic sport for people who hate exercise','The least useful feature of a smart refrigerator','A secret talent your dog might have','A terrible theme for a birthday party','A surprising thing to hear from your GPS','The title of a movie about doing laundry','The least impressive superpower imaginable','What a toddler would put on their résumé','The weirdest item on a grocery receipt','An excuse for showing up to work wearing slippers','The worst thing to say while cutting a wedding cake','The name of a band made entirely of squirrels','An unexpected warning label on a pillow','A terrible prize for winning a million-dollar contest','A silly invention for getting out of chores','The missing rule in your family’s rulebook','A new flavor of toothpaste that nobody wants','The last place you would expect a bowling alley','The most awkward thing to say to a new neighbor','The real reason the moon is so far away','The worst thing to put in a time capsule','A nickname for a very slow race car','A vacation package nobody would book','The first complaint made by a robot housekeeper','A surprising item in a superhero’s utility belt','The worst possible theme for a school dance','A weird thing for a fortune cookie to predict','A new holiday that would confuse everyone','A suspiciously specific bumper sticker','A terrible name for a cruise ship','The world’s least helpful motivational quote','Something a talking dishwasher would ask for','The worst souvenir from outer space','A job interview question for a professional napper','A strange thing to keep in the freezer','A very unconvincing excuse for eating the last cookie','A new rule for a tiny island nation','A product nobody asked for but someone invented','A funny reason to return a library book','A ridiculous way to announce dinner is ready','The worst secret ingredient in a sandwich','A name for a very dramatic houseplant','The first law passed by a council of cats','Something an alien would misunderstand about family reunions','A very bad name for a smartphone app'
+];
+const words={
+ 'Kitchen':['Microwave','Spatula','Toaster','Blender','Colander','Kettle','Oven','Cutting board','Rolling pin','Measuring cup'],
+ 'Outdoors':['Hammock','Waterfall','Trail','Pinecone','Tent','Compass','Campfire','Canoe','Binoculars','Lighthouse'],
+ 'Animals':['Octopus','Giraffe','Penguin','Beaver','Flamingo','Chameleon','Dolphin','Owl','Koala','Hedgehog'],
+ 'Travel':['Airport','Passport','Suitcase','Ferry','Hotel','Train','Museum','Map','Souvenir','Cable car'],
+ 'Food':['Pancake','Pretzel','Popcorn','Taco','Waffle','Donut','Pineapple','Spaghetti','Muffin','Pickle'],
+ 'Entertainment':['Cinema','Microphone','Puzzle','Karaoke','Drum','Costume','Bowling','Stage','Arcade','Guitar'],
+ 'Around the house':['Laundry basket','Lamp','Vacuum','Clock','Doorbell','Curtain','Pillow','Bookshelf','Doormat','Mirror'],
+ 'School & work':['Pencil','Calculator','Stapler','Notebook','Whiteboard','Backpack','Scissors','Globe','Ruler','Locker']
+};
+
+return {games,trivia,jokes,words,wavePrompts};
+})();
+const M_game_engine=(()=>{
+const {games,wavePrompts,trivia,jokes,words}=M_game_content;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fail=m=>{throw new Error(m)};
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const random=n=>Math.floor(Math.random()*n);
+const pick=a=>a[random(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=random(i+1);[a[i],a[j]]=[a[j],a[i]];}return a};
+const integer=(v,min,max,def)=>Number.isInteger(Number(v))?Math.max(min,Math.min(max,Number(v))):def;
+const pointFor=d=>d<=5?4:d<=10?3:d<=15?2:d<=20?1:0;
+const normalize=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,' ');
+const namestr=s=>String(s||'').trim().slice(0,32);
+const entry=s=>{const v=String(s||'').trim();if(!v||v.length>200)fail('Enter an answer (1–200 characters).');return v};
+const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id)&&!['__proto__','constructor','prototype'].includes(id);
+function settings(kind,d={}){
+ const min=games[kind].min;
+ return {limit:integer(d.limit,min,12,kind==='wavelength'?2:8),roundLimit:integer(d.roundLimit,0,30,0),mode:d.mode==='online'?'online':'person',format:kind==='wavelength'&&d.format==='team'?'team':'casual',categories:kind==='wavelength'?(Array.isArray(d.categories)?[...new Set(d.categories.filter(c=>has(wavePrompts,c)))]:Object.keys(wavePrompts)):[],guestOpen:d.guestOpen!==false};
+}
+function makeGame(kind,actor,d={}){
+ if(!has(games,kind)||!validId(actor.id)||!namestr(actor.name))fail('Choose a game and player name.');
+ const config=settings(kind,d);if(kind==='wavelength'&&!config.categories.length)fail('Choose at least one category.');
+ if(config.format==='team'&&config.limit<4)config.limit=4;
+ return {version:2,kind,host:actor.id,players:[{id:actor.id,name:namestr(actor.name),team:0,score:0,guest:!!actor.guest}],config,phase:'lobby',round:0,roundPlayers:[],giver:'',turnTeam:0,teamScores:[0,0],teamPoints:0,entries:{},votes:{},results:[],options:[],used:[],prompt:null,target:null,clue:'',odd:'',answer:'',explanation:'',winner:'',history:[]};
+}
+const player=(g,id)=>g.players.find(p=>p.id===id);
+const participants=g=>g.roundPlayers.map(id=>player(g,id)).filter(Boolean);
+const guessers=g=>g.roundPlayers.filter(id=>id!==g.giver);
+const waitingCount=g=>{
+ const ids=g.kind==='wavelength'?guessers(g):g.roundPlayers;
+ return ids.filter(id=>!has(g.phase==='vote'?g.votes:g.entries,id)).length;
+};
+function nextPrompt(g,pool){
+ let available=pool.filter(p=>!g.used.includes(p.key));
+ if(!available.length){g.used=[];available=pool;}
+ if(available.length>1&&g.prompt)available=available.filter(p=>p.key!==g.prompt.key);
+ const chosen=pick(available);g.used.push(chosen.key);if(g.used.length>1000)g.used.shift();return chosen;
+}
+function ready(g){if(g.players.length<games[g.kind].min)return false;if(g.config.format==='team')return [0,1].every(t=>g.players.filter(p=>p.team===t).length>=2);return true;}
+function begin(g){
+ if(!ready(g))fail(g.config.format==='team'?'Each team needs at least two players.':`At least ${games[g.kind].min} players are required.`);
+ g.round++;g.entries={};g.votes={};g.results=[];g.options=[];g.target=null;g.clue='';g.answer='';g.explanation='';g.odd='';g.winner='';g.finalGuess='';g.found=false;g.escaped=false;
+ g.roundPlayers=g.players.map(p=>p.id);
+ if(g.kind==='wavelength'){
+  const old=g.giver;
+  if(g.config.format==='team'){
+   g.turnTeam=(g.round-1)%2;
+   const eligible=g.players.filter(p=>p.team===g.turnTeam);
+   g.giver=eligible[Math.floor((g.round-1)/2)%eligible.length].id;
+   g.roundPlayers=eligible.map(p=>p.id);
+  }else g.giver=g.round===1?pick(g.players).id:g.players[(g.players.findIndex(p=>p.id===old)+1)%g.players.length].id;
+  const pool=g.config.categories.flatMap(c=>wavePrompts[c].map((p,i)=>({...p,key:c+':'+i,category:c})));
+  g.prompt=nextPrompt(g,pool);g.target=random(101);
+  g.phase=g.config.mode==='person'?'guess':'clue';
+ }else if(g.kind==='bluff'){
+  const p=nextPrompt(g,trivia.map((p,i)=>({key:'t'+i,text:p[0],answer:p[1],explanation:p[2]})));g.prompt={key:p.key,text:p.text};g.answer=p.answer;g.explanation=p.explanation;g.phase='write';
+ }else if(g.kind==='comedy'){
+  g.prompt=nextPrompt(g,jokes.map((text,i)=>({key:'j'+i,text})));g.phase='write';
+ }else{
+  const p=nextPrompt(g,Object.entries(words).flatMap(([category,list])=>list.map((answer,i)=>({key:category+i,text:category,answer}))));
+  g.prompt={key:p.key,text:p.text};g.answer=p.answer;g.odd=pick(g.roundPlayers);g.phase='write';
+ }
+}
+function award(g,id,points){const p=player(g,id);if(p)p.score+=points;}
+function finish(g){
+ g.phase='result';
+ g.results=g.results.map(r=>({...r,name:player(g,r.id)?.name||'Player'}));
+ g.history.push({round:g.round,prompt:g.kind==='wavelength'?g.prompt.context:g.prompt.text,results:g.results.map(r=>({name:player(g,r.id)?.name||'Player',points:r.points}))});
+ if(g.history.length>30)g.history.shift();
+}
+function finishWave(g){
+ const ids=guessers(g);g.results=ids.map(id=>({id,guess:g.entries[id],points:pointFor(Math.abs(g.entries[id]-g.target))}));
+ for(const r of g.results)award(g,r.id,r.points);
+ const sum=g.results.reduce((n,r)=>n+r.points,0);g.teamPoints+=sum;
+ if(g.config.format==='team')g.teamScores[g.turnTeam]+=Math.round(100*sum/Math.max(1,ids.length))/100;
+ finish(g);
+}
+function revealOdd(g){
+ const counts=Object.fromEntries(g.roundPlayers.map(id=>[id,Object.values(g.votes).filter(v=>v===id).length]));
+ const top=Math.max(...Object.values(counts));const winners=g.roundPlayers.filter(id=>counts[id]===top);
+ g.found=winners.length===1&&winners[0]===g.odd;
+ if(g.found){g.phase='escape';return;}
+ scoreOdd(g);
+}
+function scoreOdd(g){
+ g.results=g.roundPlayers.map(id=>({id,points:id===g.odd?(!g.found?3:g.escaped?2:0):g.votes[id]===g.odd?2:0,votes:Object.values(g.votes).filter(v=>v===id).length}));
+ for(const r of g.results)award(g,r.id,r.points);finish(g);
+}
+function votesDone(g){
+ if(g.kind==='impostor'){revealOdd(g);return;}
+ const gains=Object.fromEntries(g.roundPlayers.map(id=>[id,0]));
+ for(const [id,v] of Object.entries(g.votes)){
+  const opt=g.options.find(o=>o.id===v);if(!opt)continue;
+  if(g.kind==='bluff'&&opt.truth)gains[id]+=2;
+  else if(opt.owner)gains[opt.owner]++;
+ }
+ g.results=g.roundPlayers.map(id=>({id,points:gains[id],votes:Object.values(g.votes).filter(v=>g.options.find(o=>o.id===v)?.owner===id).length}));
+ for(const r of g.results)award(g,r.id,r.points);finish(g);
+}
+function makeOptions(g){
+ if(g.kind==='impostor')g.options=g.roundPlayers.map(id=>({id,text:player(g,id).name,owner:id}));
+ else {g.options=shuffle(g.roundPlayers.map(id=>({text:g.entries[id],owner:id,truth:false})).concat(g.kind==='bluff'?[{text:g.answer,owner:'',truth:true}]:[])).map((o,i)=>({...o,id:'choice-'+i}));}
+ g.phase='vote';
+}
+function reduceGame(original,actor,a){
+ if(!validId(actor.id))fail('Invalid player.');
+ const g=clone(original),id=actor.id,p=player(g,id),host=id===g.host;
+ if(a.type==='join'){
+  if(p)return g;
+  if(g.phase==='complete'||g.phase==='ended')fail('This game is over.');
+  if(actor.guest&&!g.config.guestOpen)fail('Guest joining is closed.');
+  if(g.players.length>=g.config.limit)fail('This game is full.');
+  const name=namestr(actor.name);if(!name)fail('Enter your name.');
+  if(g.players.some(x=>normalize(x.name)===normalize(name)))fail('That name is already in use.');
+  const counts=[0,1].map(t=>g.players.filter(p=>p.team===t).length);
+  g.players.push({id,name,team:counts[0]<=counts[1]?0:1,score:0,guest:!!actor.guest});
+  if(g.kind==='wavelength'&&g.phase==='lobby'&&g.config.format==='casual'&&g.config.limit===2&&ready(g))begin(g);
+  return g;
+ }
+ if(!p)fail('Join the room first.');
+ if(a.round!==undefined&&a.round!==g.round)fail('The round changed. Try again.');
+ if(a.type==='leave'){
+  if(host)fail('The host can close the room or return to Games without ending it.');
+  if(g.phase==='ended')return g;
+  const participating=g.roundPlayers.includes(id)&&['clue','guess','write','vote','escape'].includes(g.phase);
+  g.players=g.players.filter(x=>x.id!==id);
+  if(participating){g.results=[];finish(g);}
+  if(!ready(g)&&g.phase!=='complete'&&g.phase!=='ended'&&!(g.config.roundLimit&&g.round>=g.config.roundLimit)){
+   if(g.phase!=='lobby'){g.phase='lobby';g.roundPlayers=[];g.entries={};g.votes={};g.results=[];g.options=[];}
+  }
+  return g;
+ }
+ if(a.type==='end'){if(!host)fail('Host only.');g.phase='ended';return g;}
+ if(a.type==='settings'){
+  if(!host)fail('Host only.');
+  const newConfig=settings(g.kind,{...g.config,...a.config});
+  if(newConfig.limit<g.players.length)fail('The player limit is below the current number of players.');
+  if(g.kind==='wavelength'&&!newConfig.categories.length)fail('Choose at least one category.');
+  if(newConfig.format==='team'&&newConfig.limit<4)fail('Team play needs a limit of at least four.');
+  if(newConfig.format!==g.config.format&&g.phase!=='lobby')fail('Choose the team format before starting.');
+  if(newConfig.mode!==g.config.mode&&['clue','guess'].includes(g.phase)){if(Object.keys(g.entries).length)fail('Change the clue mode after this round.');g.phase=newConfig.mode==='person'?'guess':'clue';g.clue='';}
+  g.config=newConfig;return g;
+ }
+ if(a.type==='remove'){if(!host||!['lobby','result'].includes(g.phase)||a.id===g.host)fail('Remove players between rounds.');g.players=g.players.filter(x=>x.id!==a.id);return g;}
+ if(a.type==='team'){if(!host||g.phase!=='lobby'||g.config.format!=='team')fail('Teams can be assigned in the waiting room.');const other=player(g,a.id);if(!other)fail('Unknown player.');other.team=1-other.team;return g;}
+ if(a.type==='start'){if(!host||g.phase!=='lobby')fail('The host starts the game.');begin(g);return g;}
+ if(a.type==='next'){
+  if(!host||g.phase!=='result')fail('Wait for the reveal.');
+  if(g.config.roundLimit&&g.round>=g.config.roundLimit){g.phase='complete';return g;}
+  if(!ready(g)){g.phase='lobby';g.roundPlayers=[];g.entries={};g.votes={};g.results=[];g.options=[];return g;}
+  begin(g);return g;
+ }
+ if(a.type==='skip'){
+  if(!host||!['write','vote','escape','clue','guess'].includes(g.phase))fail('Cannot skip now.');
+  g.results=[];finish(g);return g;
+ }
+ if(!g.roundPlayers.includes(id))fail('You will join the next round.');
+ if(g.kind==='wavelength'){
+  if(a.type==='clue'&&id===g.giver&&g.phase==='clue'){g.clue=entry(a.value);g.phase='guess';return g;}
+  if(a.type==='guess'&&g.phase==='guess'&&id!==g.giver&&!has(g.entries,id)){
+   if(!Number.isInteger(a.value)||a.value<0||a.value>100)fail('Choose a number between 0 and 100.');
+   g.entries[id]=a.value;if(guessers(g).every(x=>has(g.entries,x)))finishWave(g);return g;
+  }
+ }else{
+  if(a.type==='write'&&g.phase==='write'&&!has(g.entries,id)){
+   const v=entry(a.value);
+   if(g.kind==='bluff'&&(normalize(v)===normalize(g.answer)||Object.values(g.entries).some(x=>normalize(x)===normalize(v))))fail('Try a different fake answer.');
+   if(g.kind==='impostor'&&id!==g.odd&&normalize(v)===normalize(g.answer))fail('Give a hint, not the secret word.');
+   g.entries[id]=v;if(g.roundPlayers.every(x=>has(g.entries,x)))makeOptions(g);return g;
+  }
+  if(a.type==='vote'&&g.phase==='vote'&&!has(g.votes,id)){
+   const opt=g.options.find(o=>o.id===a.value);
+   if(!opt||opt.owner===id)fail('Choose someone else’s answer.');
+   g.votes[id]=opt.id;if(g.roundPlayers.every(x=>has(g.votes,x)))votesDone(g);return g;
+  }
+  if(a.type==='escape'&&g.kind==='impostor'&&g.phase==='escape'&&id===g.odd){g.finalGuess=entry(a.value);g.escaped=normalize(g.finalGuess)===normalize(g.answer);scoreOdd(g);return g;}
+ }
+ fail('That action is not available right now.');
+}
+
+return {clone,pointFor,settings,makeGame,participants,guessers,waitingCount,reduceGame,ready};
+})();
+const M_tv_view=(()=>{
+const {games}=M_game_content;
+const clean=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const count=x=>Object.keys(x||{}).length;
+const score=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const titleFor={lobby:'Waiting for players',clue:'Clue giver is thinking',guess:'Guesses are coming in',write:'Answers are coming in',vote:'Vote now',escape:'One last chance',result:'Round results',complete:'Final standings',ended:'Game ended'};
+// This deliberately excludes private game IDs, answers, targets, authors and
+// roles until the applicable reveal stage; TV viewers never receive the room.
+function projectTV(g){
+ const name=id=>g.players.find(p=>p.id===id)?.name||'Player';
+ const reveal=['result','complete','ended'].includes(g.phase)&&g.results.length>0;
+ const view={kind:g.kind,phase:g.phase,round:g.round,roundLimit:g.config.roundLimit,limit:g.config.limit,format:g.config.format,mode:g.config.mode,players:g.players.map(p=>({name:p.name,team:p.team,score:p.score})),teamScores:[...g.teamScores],teamPoints:g.teamPoints,turnTeam:g.turnTeam,progress:{done:0,total:0},prompt:null,clue:'',options:[],results:[],reveal:null};
+ if(g.prompt&&g.phase!=='lobby'){
+  view.prompt=g.kind==='wavelength'?{category:g.prompt.category,context:g.prompt.context,left:g.prompt.left,right:g.prompt.right}:{text:g.prompt.text};
+ }
+ if(g.phase==='guess'){view.progress={done:count(g.entries),total:g.roundPlayers.length-1};view.clue=g.clue||'';}
+ if(g.phase==='write')view.progress={done:count(g.entries),total:g.roundPlayers.length};
+ if(g.phase==='vote'){
+  view.progress={done:count(g.votes),total:g.roundPlayers.length};
+  view.options=g.kind==='impostor'?g.roundPlayers.map(id=>({text:g.entries[id]||'',name:name(id)})):g.options.map(o=>({text:o.text}));
+ }
+ if(reveal){
+  view.results=g.results.map(r=>({name:r.name||name(r.id),points:r.points,votes:r.votes||0,guess:r.guess??null,entry:g.kind==='wavelength'?'':g.entries[r.id]||''}));
+  if(g.kind==='wavelength')view.reveal={target:g.target,clue:g.clue};
+  if(g.kind==='bluff')view.reveal={answer:g.answer,explanation:g.explanation};
+  if(g.kind==='comedy')view.reveal={};
+  if(g.kind==='impostor')view.reveal={answer:g.answer,outsider:g.results.find(r=>r.id===g.odd)?.name||name(g.odd),found:!!g.found,escaped:!!g.escaped,finalGuess:g.finalGuess||''};
+ }
+ return view;
+}
+function renderTV(v,{animate=false,preview=false}={}){
+ if(!v||!games[v.kind])return '<div class="tv-message"><h1>Waiting for game data…</h1></div>';
+ const game=games[v.kind],final=v.phase==='complete',reveal=!!v.reveal;
+ const ranks=[...v.players].sort((a,b)=>b.score-a.score);
+ const leaders=ranks.filter(p=>p.score===ranks[0]?.score).map(p=>p.name);
+ const team=v.format==='team',winning=team?(v.teamScores[0]===v.teamScores[1]?'Tie game':v.teamScores[0]>v.teamScores[1]?'Blue team':'Coral team'):leaders.join(' & ');
+ const progress=v.progress.total>0?'<div class="tv-progress"><span>'+v.progress.done+' of '+v.progress.total+' ready</span><div><i style="width:'+Math.min(100,100*v.progress.done/v.progress.total)+'%"></i></div></div>':'';
+ let stage='';
+ if(v.phase==='lobby')stage='<div class="tv-lobby"><div class="tv-symbol">'+game.icon+'</div><h2>'+v.players.length+'/'+v.limit+' players</h2><p>Join on a phone. The host starts when everyone is ready.</p></div>';
+ else if(final)stage='<div class="tv-finale"><span>✦</span><p>'+ (team?'Winning team':'Top score')+'</p><h2>'+clean(winning)+'</h2><p>'+v.round+' rounds played</p></div>';
+ else if(v.phase==='ended')stage='<div class="tv-lobby"><h2>Thanks for playing!</h2><p>The host closed the room.</p></div>';
+ else if(v.kind==='wavelength'&&v.prompt){
+  const result=v.reveal;
+  stage='<div class="tv-prompt-label">'+clean(v.prompt.category)+' · '+clean(v.prompt.context)+'</div><div class="tv-spectrum-ends"><span>'+clean(v.prompt.left)+'</span><span>'+clean(v.prompt.right)+'</span></div><div class="tv-line">'+(result?.target!=null?'<i class="tv-target" style="left:'+result.target+'%"><b>'+result.target+'</b></i>':'')+(reveal?v.results.filter(r=>r.guess!==null).map((r,i)=>'<i class="tv-guess" style="left:'+r.guess+'%;--lane:'+(i%3)+'"><b>'+clean(r.name)+'</b></i>').join(''):'')+'</div><div class="tv-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>';
+  if(v.clue||result?.clue)stage+='<div class="tv-clue">“'+clean(v.clue||result.clue)+'”</div>';
+  if(!reveal)stage+='<p class="tv-hint">'+(v.phase==='clue'?'The target is hidden until the reveal.':v.mode==='person'?'Listen for the clue, then lock your guess on your phone.':'Submit your guess on your phone.')+'</p>';
+ }else if(v.prompt){
+  stage='<div class="tv-question">'+clean(v.prompt.text)+'</div>';
+  if(reveal&&v.kind==='bluff')stage+='<div class="tv-truth"><small>THE REAL ANSWER</small><h2>'+clean(v.reveal.answer)+'</h2><p>'+clean(v.reveal.explanation)+'</p></div>';
+  if(reveal&&v.kind==='impostor')stage+='<div class="tv-truth"><small>THE OUTSIDER</small><h2>'+clean(v.reveal.outsider)+'</h2><p>Secret word: '+clean(v.reveal.answer)+'</p><p>'+(!v.reveal.found?'Got away!':v.reveal.escaped?'Caught, but guessed the word!':'Caught!')+'</p></div>';
+  if(v.phase==='escape')stage+='<p class="tv-hint">The outsider has one chance to guess the secret word.</p>';
+  if(v.options.length)stage+='<div class="tv-options">'+v.options.map(o=>'<div>'+ (o.name?'<small>'+clean(o.name)+'</small>':'')+clean(o.text)+'</div>').join('')+'</div>';
+ }
+ if(v.phase==='result'){
+  if(v.results.length)stage+='<div class="tv-round-results '+(v.results.length>6?'dense':'')+'">'+[...v.results].sort((a,b)=>b.points-a.points).map((r,i)=>'<div style="--delay:'+Math.min(i,12)*65+'ms"><span><strong>'+clean(r.name)+'</strong><small>'+clean(r.guess!=null?'Guess '+r.guess:r.entry||'')+'</small></span><b>+'+score(r.points)+'</b></div>').join('')+'</div>';
+  else stage+='<p class="tv-hint">Round skipped. Waiting for the host.</p>';
+ }
+ return '<section class="tv-screen '+game.theme+(animate?' tv-animate':'')+(preview?' tv-preview':'')+'"><header class="tv-head"><div><span class="tv-mark">'+game.icon+'</span><h1>'+clean(game.title)+'</h1></div><div class="tv-head-right"><span>'+(v.round?'Round '+v.round+(v.roundLimit?' / '+v.roundLimit:''):'Lobby')+'</span><span class="tv-live"><i></i> LIVE</span></div></header><main class="tv-layout"><article class="tv-main"><div class="tv-stage-head"><span>'+clean(titleFor[v.phase]||'Game night')+'</span>'+(team&&v.round&&!final?'<b>'+(v.turnTeam?'Coral':'Blue')+' team turn</b>':'')+'</div>'+stage+progress+'</article><aside class="tv-board '+(ranks.length>8?'dense':'')+'"><h2>'+ (team?'Team scores':'Standings')+'</h2>'+(team?'<div class="tv-teams"><div>Blue <b>'+score(v.teamScores[0])+'</b></div><div>Coral <b>'+score(v.teamScores[1])+'</b></div></div>':v.kind==='wavelength'?'<div class="tv-combined">Combined score <b>'+score(v.teamPoints)+'</b></div>':'')+'<div class="tv-ranks">'+ranks.map((p,i)=>'<div class="tv-rank" style="--delay:'+i*65+'ms"><span>'+ (i+1)+'</span><strong>'+clean(p.name)+'</strong><b>'+score(p.score)+'</b></div>').join('')+'</div></aside></main><footer class="tv-footer">Household Hub · Game night <span>'+(preview?'Test preview':'Play on your phone · Watch here')+'</span></footer></section>';
+}
+
+return {projectTV,renderTV};
+})();
+const M_game_store=(()=>{
+const {makeGame,reduceGame}=M_game_engine;
+const {projectTV}=M_tv_view;
+const makeId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+const newGuestId=()=> 'g-'+makeId();
+const validRoom=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+async function hubActor(profile){
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('household-party:'+profile.uid));
+ const id='h-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+ return {id,name:profile.nickname||profile.name||profile.displayName||'Player',guest:false};
+}
+function makeRoomStore(fs,db,auth,householdId){
+ const roomRef=id=>{if(!validRoom(id))throw Error('Invalid game invite.');return fs.doc(db,'partyRooms',id);};
+ const displayRef=id=>{if(!validRoom(id))throw Error('Invalid TV link.');return fs.doc(db,'partyDisplays',id);};
+ const keyRef=id=>fs.doc(db,'partyDisplayKeys',id);
+ const index=householdId?fs.doc(db,'households',householdId,'games','party-room-index-v3'):null;
+ const legacy=householdId?fs.doc(db,'households',householdId,'games','party-active-v2'):null;
+ const fresh=rooms=>Object.fromEntries(Object.entries(rooms||{}).filter(([k,v])=>validRoom(k)&&v.expiresAt>Date.now()));
+ const syncDisplay=(tx,room,state)=>tx.set(displayRef(room.displayId),{expiresAt:room.expiresAt,view:projectTV(state)});
+ return {
+  watchActive(cb,err){
+   if(!index)throw Error('Household access required.');
+   let rooms={},old=null;
+   const report=()=>{const all=fresh(rooms);if(old?.roomId&&old.expiresAt>Date.now()&&!all[old.roomId])all[old.roomId]=old;cb(Object.values(all).sort((a,b)=>(b.createdAt||b.expiresAt)-(a.createdAt||a.expiresAt)));};
+   const a=fs.onSnapshot(index,s=>{rooms=s.data()?.rooms||{};report();},err),b=fs.onSnapshot(legacy,s=>{old=s.data();report();},err);
+   const timer=setInterval(report,60000);return()=>{a();b();clearInterval(timer);};
+  },
+  watch(id,cb,err){return fs.onSnapshot(roomRef(id),s=>cb(s.exists()?s.data():null),err);},
+  watchDisplay(id,cb,err){return fs.onSnapshot(displayRef(id),s=>cb(s.exists()?s.data():null),err);},
+  async create(actor,kind,config){
+   if(!index||!auth?.currentUser)throw Error('Select a household profile first.');
+   const id=makeId(),displayId=makeId(),now=Date.now(),expiresAt=now+12*60*60*1000,ref=roomRef(id);
+   const room={owner:auth.currentUser.uid,createdAt:now,expiresAt,displayId,state:makeGame(kind,actor,config)};
+   await fs.runTransaction(db,async tx=>{
+    const rooms=fresh((await tx.get(index)).data()?.rooms);
+    // Independent rooms: starting a new game never closes another person's game.
+    const next={...rooms,[id]:{roomId:id,expiresAt,createdAt:now,kind,host:room.state.players[0].name}};
+    tx.set(ref,room);tx.set(keyRef(displayId),{roomId:id,expiresAt});syncDisplay(tx,room,room.state);tx.set(index,{rooms:next});
+   });return id;
+  },
+  async ensureDisplay(id,actor){
+   if(!auth?.currentUser)throw Error('Ask the host to open the TV display.');
+   return fs.runTransaction(db,async tx=>{
+    const ref=roomRef(id),room=(await tx.get(ref)).data();
+    if(!room||room.expiresAt<=Date.now()||room.state.phase==='ended')throw Error('Game is no longer active.');
+    if(!room.state.players.some(p=>p.id===actor.id))throw Error('Join the room first.');
+    if(room.displayId)return room.displayId;
+    const displayId=makeId();tx.update(ref,{displayId});tx.set(keyRef(displayId),{roomId:id,expiresAt:room.expiresAt});syncDisplay(tx,{...room,displayId},room.state);return displayId;
+   });
+  },
+  async action(id,actor,action){
+   const ref=roomRef(id);
+   return fs.runTransaction(db,async tx=>{
+    const room=(await tx.get(ref)).data();if(!room||room.expiresAt<=Date.now())throw Error('This invitation has expired.');
+    let rooms,old;if(action.type==='end'&&index){rooms=fresh((await tx.get(index)).data()?.rooms);old=(await tx.get(legacy)).data();}
+    const state=reduceGame(room.state,actor,action);
+    if(JSON.stringify(state)!==JSON.stringify(room.state)){
+     tx.update(ref,{state});if(room.displayId)syncDisplay(tx,room,state);
+    }
+    if(action.type==='end'&&index){delete rooms[id];tx.set(index,{rooms});if(old?.roomId===id)tx.set(legacy,{roomId:null,expiresAt:0,kind:'',host:''});}
+    return state;
+   });
+  }
+ };
+}
+
+return {newGuestId,validRoom,hubActor,makeRoomStore};
+})();
+const M_game_ui=(()=>{
+const {projectTV,renderTV}=M_tv_view;
+const {games,wavePrompts}=M_game_content;
+const {makeGame,reduceGame,ready,guessers,pointFor}=M_game_engine;
+const {newGuestId}=M_game_store;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+const count=(o)=>Object.keys(o||{}).length;
+const player=(g,id)=>g.players.find(p=>p.id===id);
+const button=(a,label,kind='primary',value='',disabled=false)=>`<button type="button" class="gp-btn ${kind}" data-act="${a}" data-value="${esc(value)}" ${disabled?'disabled':''}>${label}</button>`;
+const field=(label,body)=>`<label class="gp-field"><span>${label}</span>${body}</label>`;
+const select=(key,options,value)=>`<select data-config="${key}">${options.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const headings={lobby:'Waiting room',clue:'Clue time',guess:'Make a guess',write:'Write your answer',vote:'Time to vote',escape:'Last chance',result:'Round reveal',complete:'Final results',ended:'Game ended'};
+const numericOpts=(a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,a+i]);
+const cfgDefaults=kind=>({limit:kind==='wavelength'?2:8,roundLimit:0,format:'casual',mode:'person',categories:Object.keys(wavePrompts),guestOpen:true,testPlayers:kind==='wavelength'?2:3});
+function initials(s){return s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();}
+const formatScore=x=>Number.isInteger(x)?String(x):Number(x).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+function stageBadge(g){return `<span class="gp-pill">${g.phase==='lobby'?'Lobby':g.phase==='complete'?'Finished':`Round ${g.round}${g.config.roundLimit?' / '+g.config.roundLimit:''}`}</span><span class="gp-pill ${g.phase==='result'?'gold':''}">${headings[g.phase]||'In play'}</span>`;}
+class PartyUI{
+ constructor(root,{store=null,actor=null,guest=false,localOnly=false,roomId=null}={}){
+  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?'session':'library';this.active=[];this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||'You';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';
+  this.root.addEventListener('click',this.onClick=e=>{const el=e.target.closest('[data-act]');if(el&&this.root.contains(el)&&!el.disabled)this.act(el.dataset.act,el.dataset.value);});
+  this.root.addEventListener('input',this.onInput=e=>{if(e.target.id==='gpDraft')this.draft=e.target.value;if(e.target.id==='gpGuestName')this.guestName=e.target.value;if(e.target.id==='gpGameName')this.gameName=e.target.value;if(e.target.id==='gpSlider'){this.guess=Number(e.target.value);const v=this.root.querySelector('#gpGuessValue');if(v)v.textContent=this.guess;}});
+  this.root.addEventListener('change',this.onChange=e=>{const k=e.target.dataset.config;if(!k)return;this.config[k]=['limit','roundLimit','testPlayers'].includes(k)?Number(e.target.value):k==='guestOpen'?e.target.checked:e.target.value;if(k==='format'&&this.config.format==='team'){this.config.limit=Math.max(4,this.config.limit);this.config.testPlayers=Math.max(4,this.config.testPlayers);}if(k==='limit')this.config.testPlayers=Math.min(this.config.testPlayers,this.config.limit);this.render();});
+  if(this.guest){this.connect(roomId);}else if(this.store){try{this.activeStop=this.store.watchActive(p=>{if(this.disposed)return;this.active=p||[];if(this.screen==='library'||this.screen==='setup')this.render();},e=>{this.error='Live games unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
+  this.render();
+ }
+ dispose(){this.disposed=true;this.listenerVersion++;this.roomStop?.();this.activeStop?.();this.root.removeEventListener('click',this.onClick);this.root.removeEventListener('input',this.onInput);this.root.removeEventListener('change',this.onChange);}
+ clearDraft(){this.draft='';this.guess=50;this.choice='';}
+ receive(g){
+  const key=g?g.round+':'+g.phase:'';
+  if(this.phaseKey!==key){this.clearDraft();this.phaseKey=key;}
+  this.game=g;
+  if(g)this.kind=g.kind;
+  this.render();
+ }
+ connect(id){this.roomStop?.();this.roomStop=null;const version=++this.listenerVersion;this.roomId=id;this.game=null;this.displayId=null;this.showTV=false;this.screen='session';this.test=false;this.error='';this.settingsOpen=false;this.phaseKey='';try{this.roomStop=this.store.watch(id,room=>{if(this.disposed||version!==this.listenerVersion)return;if(!room){this.error='This invitation no longer exists.';this.receive(null);return;}this.displayId=room.displayId||null;this.receive(room.state);},e=>{if(this.disposed||version!==this.listenerVersion)return;this.error='Could not open this game. Check the link, connection, and whether the host published the updated rules. ('+e.code+')';this.render();});}catch(e){this.error=e.message;}this.render();}
+ library(){const active=this.active.filter(a=>a.expiresAt>Date.now());return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a game, invite your people, and play together.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div>
+ ${active.length?`<div class="gp-library-head"><h3>Active rooms</h3><span>Join or resume a game</span></div><div class="gp-room-list">${active.map(a=>`<div class="gp-active"><div><span class="gp-live-dot"></span> Active room <strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>Hosted by ${esc(a.host)}</small></div>${button('resume','Open room','secondary',a.roomId)}</div>`).join('')}</div>`:''}
+ <div class="gp-library-head"><h3>All games</h3></div>
+ <div class="gp-library">${Object.entries(games).map(([k,v])=>`<button type="button" class="gp-game-tile ${v.theme}" data-act="select" data-value="${k}"><div class="gp-game-art"><b>${v.icon}</b><span class="gp-art-ring"></span><span class="gp-art-dot"></span></div><div class="gp-game-copy"><small>${v.tag} · ${v.min}–12 players</small><strong>${v.title}</strong><p>${v.description}</p><span class="gp-open">Play game <span>↗</span></span></div></button>`).join('')}</div>
+ <div class="gp-info"><strong>Try before game night</strong><p>Choose any game, then select Test mode. You can control every simulated player from this device.</p></div>`;}
+ configFields(live=false){
+  const c=this.config,kind=this.kind,min=games[kind].min;
+  return `<div class="gp-config-grid">
+   ${field('Player limit',select('limit',numericOpts(c.format==='team'?4:min,12),c.limit))}
+   ${field('Game length',select('roundLimit',[[0,'Casual · open ended'],...numericOpts(2,30).map(([n])=>[n,'Tournament · '+n+' rounds'])],c.roundLimit))}
+   ${kind==='wavelength'?field('Clue style',select('mode',[['person','In person · verbal'],['online','Text · type clues']],c.mode))+field('Format',select('format',[['casual','Everyone guesses'],['team','Blue vs Coral teams']],c.format)):''}
+  </div>
+  ${kind==='wavelength'?`<div class="gp-cat-head"><div><h4>Prompt categories</h4><small>${c.categories.length} selected · ${c.categories.length*50} prompts</small></div><div>${button('allCats','All','slim')}${button('noCats','None','slim')}</div></div><div class="gp-cats">${Object.keys(wavePrompts).map((name,i)=>`<button type="button" data-act="category" data-value="${esc(name)}" class="${c.categories.includes(name)?'on':''}" aria-pressed="${c.categories.includes(name)}"><span>${['☀','♨','♧','❋','▷','♡','⌂','✈','▤','⌘','⚡','♫','◇','☁','☆','✦','$','◎','↔','❖'][i]}</span><strong>${esc(name)}</strong><small>50 prompts</small></button>`).join('')}</div>`:''}
+  ${!this.test&&!this.localOnly?'<label class="gp-check"><input type="checkbox" data-config="guestOpen" '+(c.guestOpen?'checked':'')+'> Allow new guests with the invite link</label>':''}`;}
+ setup(){const m=games[this.kind],min=this.config.format==='team'?4:m.min;return `<div class="gp-setup ${m.theme}"><div class="gp-setup-top">${button('back','← All games','ghost')}<span class="gp-pill">${m.min}–12 players</span></div><div class="gp-setup-title"><span class="gp-emblem">${m.icon}</span><div><h2>${m.title}</h2><p>${m.how}</p></div></div><div class="gp-panel"><h3>Game settings</h3>${field('Your game name',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Name shown in this game">`)}${this.configFields()}<div class="gp-launch-actions">${!this.localOnly?button('create','Create new room','primary'):''}</div></div><div class="gp-panel gp-test-panel"><div><h3>Test mode</h3><p>No other players or Firebase needed. Switch between simulated players to check every role.</p></div><div class="gp-test-start">${field('Simulated players',select('testPlayers',numericOpts(min,Math.max(min,this.config.limit)),Math.max(min,this.config.testPlayers)))}${button('test','Launch test','secondary')}</div></div></div>`;}
+ session(){
+  const g=this.game,a=this.actor;
+  if(!g)return `<div class="gp-panel">${!this.guest?button('back','← Games','ghost'):''}<h2>${this.error?'Room unavailable':'Connecting to game…'}</h2><p>${this.error?'Ask your host for a new invitation.':'Waiting for room data.'}</p></div>`;
+  const meta=games[g.kind],p=player(g,a?.id),host=a?.id===g.host,member=!!p,active=g.roundPlayers.includes(a?.id);
+  let h=`<div class="gp-session ${meta.theme}"><div class="gp-session-head"><div>${!this.guest?button('back','← Games','ghost'):''}<span class="gp-session-name"><span>${meta.icon}</span> ${meta.title}</span></div><div class="gp-badges">${stageBadge(g)}${member&&!host&&g.phase!=='ended'?button('leave','Leave game','danger'):''}</div></div>`;
+  if(this.test)h+=`<div class="gp-simulator"><div><strong>Test mode</strong><small>Local simulation · nothing is sent to Firebase</small></div><div class="gp-switchers">${g.players.map(x=>button('switch',esc(x.name)+(x.id===g.host?' · Host':''),x.id===a?.id?'selected':'ghost',x.id)).join('')}${button('addTest','+ Player','ghost','',g.players.length>=g.config.limit)}${button('previewTV',this.showTV?'Hide TV preview':'Preview TV','secondary')}</div></div>`;
+  if(this.test&&this.showTV)h+=`<div class="gp-tv-preview-area">${renderTV(projectTV(g),{preview:true,animate:g.phase==='result'||g.phase==='complete'})}</div>`;
+  if(g.phase==='ended')return h+`<div class="gp-panel gp-center"><h2>Game ended</h2><p>The host closed this room.</p>${!this.guest?button('back','Return to games'):''}</div></div>`;
+  if(!member){
+   if(this.guest){
+    h+=`<div class="gp-panel gp-center"><div class="gp-emblem">${meta.icon}</div><h2>Join ${meta.title}</h2><p>${g.players.length} of ${g.config.limit} players · ${g.phase==='lobby'?'Waiting to start':'Game in progress'}</p>${g.config.guestOpen?field('Your display name',`<input id="gpGuestName" autocomplete="nickname" maxlength="32" value="${esc(this.guestName)}" placeholder="Enter your name">`)+button('joinGuest','Join game','primary','',g.players.length>=g.config.limit):'<p>Guest joining is currently closed.</p>'}</div>`;
+   }else h+=`<div class="gp-panel"><h2>Join ${meta.title}</h2><p>${g.players.length}/${g.config.limit} players · ${g.phase==='lobby'?'Waiting room':'Join the next round'}</p>${field('Your game name',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Name shown in this game">`)}${button('join','Join game','primary','',g.players.length>=g.config.limit)}</div>`;
+   return h+'</div>';
+  }
+  if(this.test===false&&!this.guest&&(host||g.config.guestOpen)&&g.config.guestOpen&&g.phase!=='complete')h+=`<div class="gp-invite"><div><strong>Invite friends & family</strong><small>They enter a name. No account or app needed.</small></div>${button('share','Copy invite link','secondary')}</div>`;
+  if(!this.test)h+=`<div class="gp-tv-invite"><div><strong>TV scoreboard</strong><small>Live results on the big screen · no login needed</small></div><div class="gp-tv-buttons">${button('openTV','Open TV','secondary')}${button('copyTV','Copy TV link','ghost')}</div></div>`;
+  h+=this.roster(g,p);
+  h+=`<div class="gp-stage">${this.stage(g,p,host,active)}</div>`;
+  if(host&&!['ended','complete'].includes(g.phase)){
+   h+=`<div class="gp-manage">${button('toggleSettings',this.settingsOpen?'Close settings':'Game settings','ghost')}${!['lobby','result'].includes(g.phase)?button('skip','Skip round','ghost'):''}${button('end','End game','danger')}</div>`;
+   if(this.settingsOpen)h+=`<div class="gp-panel gp-settings-open"><h3>Room settings</h3>${this.configFields(true)}${button('saveSettings','Save settings','primary')}</div>`;
+  }else if(host&&g.phase==='complete')h+=`<div class="gp-manage">${button('end','Close room','danger')}</div>`;
+  return h+'</div>';
+ }
+ roster(g,p){
+  const team=g.kind==='wavelength'&&g.config.format==='team',host=p.id===g.host;
+  return `<div class="gp-roster-panel"><div class="gp-roster-head"><strong>${g.players.length}/${g.config.limit} players</strong><span>${g.phase==='lobby'?'Waiting room':team?'Team scores':'Leaderboard'}</span></div>
+  ${team?`<div class="gp-team-scores"><div class="blue">Blue <b>${formatScore(g.teamScores[0])}</b></div><div class="coral">Coral <b>${formatScore(g.teamScores[1])}</b></div></div>`:g.kind==='wavelength'?'<div class="gp-total">Combined score <strong>'+g.teamPoints+'</strong></div>':''}
+  <div class="gp-roster">${[...g.players].sort((a,b)=>g.phase==='lobby'?0:b.score-a.score).map(x=>`<div class="gp-person ${x.id===p.id?'you':''}"><span class="gp-avatar ${team?(x.team?'coral':'blue'):''}">${esc(initials(x.name))}</span><div><strong>${esc(x.name)}${x.id===p.id?' (you)':''}</strong><small>${[x.id===g.host?'Host':null,x.guest?'Guest':null,g.giver===x.id&&g.phase!=='lobby'?'Clue giver':null,team?(x.team?'Coral':'Blue'):null,!g.roundPlayers.includes(x.id)&&g.phase!=='lobby'&&!['result','complete'].includes(g.phase)?'Next round':null].filter(Boolean).join(' · ')||'Player'}</small></div><b>${formatScore(x.score)}</b>${host&&g.phase==='lobby'&&team?button('team','⇄','slim',x.id):''}${host&&x.id!==g.host&&['lobby','result'].includes(g.phase)?button('remove','×','slim',x.id):''}</div>`).join('')}</div></div>`;
+ }
+ stage(g,p,host,active){
+  const me=p.id,meta=games[g.kind];
+  if(g.phase==='lobby')return `<div class="gp-center"><div class="gp-emblem">${meta.icon}</div><h2>${g.players.length<2?'Waiting for second player':'Ready to play?'}</h2><p>${g.config.format==='team'?'At least two players per team. Use ⇄ to change teams.':`Minimum ${meta.min} players. Invite up to ${g.config.limit}.`}</p>${host?button('start','Start game','primary','',!ready(g)):'<p>Your host will start the game.</p>'}</div>`;
+  if(g.phase==='complete'){
+   const top=Math.max(...g.players.map(x=>x.score));const winners=g.players.filter(x=>x.score===top).map(x=>x.name).join(' & ');const team=g.config.format==='team';
+   return `<div class="gp-center gp-finale"><span class="gp-emblem">✦</span><h2>That’s a wrap!</h2><p>${team?'Winning team':'Top scorer'} </p><div class="gp-winner">${esc(team?(g.teamScores[0]===g.teamScores[1]?'Tie game':g.teamScores[0]>g.teamScores[1]?'Blue team':'Coral team'):winners)}</div><p>${g.round} rounds played</p>${host?button('end','Finish game'):''}</div>`;
+  }
+  if(g.phase==='result')return this.reveal(g,host);
+  if(!active)return `<div class="gp-center"><h2>${g.config.format==='team'?'Watch the '+(g.turnTeam?'Coral':'Blue')+' team':'You’re in!'}</h2><p>${g.config.format==='team'?'Your team will have its turn soon.':'You’ll play in the next round.'}</p>${g.kind==='wavelength'?this.spectrum(g,false,false):''}</div>`;
+  if(g.kind==='wavelength'){
+   const giver=g.giver===me;
+   if(g.phase==='clue')return `<h2>${giver?'Give a clue':'Waiting for the clue'}</h2><p>${giver?'Only you can see the target. Write a clue that fits it.':esc(player(g,g.giver)?.name)+' is writing a clue.'}</p>${this.spectrum(g,giver,false)}${giver?this.answerBox('Type your clue','clue','Lock clue'):''}`;
+   if(giver)return `<h2>${g.config.mode==='person'?'Give your clue aloud':'Clue locked'}</h2><p>${g.config.mode==='person'?'Say a word or phrase that matches the hidden target. No need to type.':esc(g.clue)}</p>${this.spectrum(g,true,false)}${this.progress(count(g.entries),guessers(g).length,'guesses locked')}`;
+   if(has(g.entries,me))return `<h2>Guess locked!</h2>${this.spectrum(g,false,false,g.entries[me])}<p>Your guess: ${g.entries[me]}</p>${this.progress(count(g.entries),guessers(g).length,'guesses locked')}`;
+   return `<h2>${g.config.mode==='person'?'Listen to the clue':'Where does this clue fit?'}</h2>${g.clue?'<div class="gp-clue">'+esc(g.clue)+'</div>':''}<p>Drag directly on the number line.</p>${this.spectrum(g,false,true)}<div class="gp-value"><span>Your guess</span><strong id="gpGuessValue">${this.guess}</strong></div>${button('guess','Lock guess','primary')}${this.progress(count(g.entries),guessers(g).length,'guesses locked')}`;
+  }
+  if(g.kind==='impostor'&&g.phase==='escape')return `<h2>${g.odd===me?'You were caught!':'The outsider was caught'}</h2><p>${g.odd===me?'One chance to work out the secret word and earn two points.':esc(player(g,g.odd)?.name)+' has one chance to escape.'}</p>${g.odd===me?this.answerBox('Guess the secret word','escape','Submit final guess'):''}`;
+  let h=`<div class="gp-prompt"><small>${g.kind==='impostor'?'CATEGORY':g.kind==='bluff'?'THE QUESTION':'MAKE IT FUNNY'}</small><h2>${esc(g.prompt.text)}</h2></div>`;
+  if(g.kind==='impostor')h+=g.odd===me?`<div class="gp-role danger"><strong>You’re the outsider</strong><p>Everyone else knows the word. Blend in with a clue.</p></div>`:`<div class="gp-role"><strong>Your secret word: ${esc(g.answer)}</strong><p>Give a clue that helps insiders without giving the word away.</p></div>`;
+  if(g.phase==='write')return h+`<h3>${g.kind==='bluff'?'Invent a believable lie':g.kind==='comedy'?'Write your punchline':'Give a short clue'}</h3>${has(g.entries,me)?`<div class="gp-locked">✓ Answer locked <strong>${esc(g.entries[me])}</strong></div>`:this.answerBox(g.kind==='impostor'?'Your clue':'Your answer','write','Lock in')}${this.progress(count(g.entries),g.roundPlayers.length,'answers locked')}`;
+  if(g.phase==='vote'){
+   if(g.kind==='impostor')h+=`<div class="gp-clue-grid">${g.roundPlayers.map(id=>`<div><strong>${esc(player(g,id)?.name)}</strong><p>${esc(g.entries[id])}</p></div>`).join('')}</div>`;
+   h+=`<h3>${g.kind==='bluff'?'Which answer is true?':g.kind==='comedy'?'Which answer is funniest?':'Who is the outsider?'}</h3>`;
+   h+=has(g.votes,me)?'<div class="gp-locked">✓ Vote locked. Waiting for others.</div>':`<div class="gp-options">${g.options.filter(o=>o.owner!==me).map(o=>`<button type="button" class="${this.choice===o.id?'picked':''}" data-act="pick" data-value="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${button('vote','Lock vote','primary','',!this.choice)}`;
+   return h+this.progress(count(g.votes),g.roundPlayers.length,'votes locked');
+  }
+  return h;
+ }
+ answerBox(label,action,cta){return field(label,`<textarea id="gpDraft" maxlength="200" rows="3" placeholder="${esc(label)}…">${esc(this.draft)}</textarea>`)+button(action,cta);}
+ progress(n,total,label){return `<div class="gp-progress"><div><span>${label}</span><strong>${n}/${total}</strong></div><div class="gp-progress-line"><i style="width:${Math.round(100*n/Math.max(1,total))}%"></i></div></div>`;}
+ spectrum(g,target=false,interactive=false,locked=null){
+  const markers=g.phase==='result'?g.results.filter(r=>r.guess!=null):[];
+  return `<div class="gp-spectrum"><div class="gp-category">${esc(g.prompt.category)} · ${esc(g.prompt.context)}</div><div class="gp-ends"><strong>${esc(g.prompt.left)}</strong><strong>${esc(g.prompt.right)}</strong></div><div class="gp-track">
+   ${target||g.phase==='result'?`<i class="gp-target-band" style="left:${Math.max(0,g.target-5)}%;width:${Math.min(100,g.target+5)-Math.max(0,g.target-5)}%"></i><i class="gp-target" style="left:${g.target}%"><span>${g.target}</span></i>`:''}
+   ${interactive?`<input aria-label="Guess on the spectrum" id="gpSlider" type="range" min="0" max="100" value="${this.guess}">`:''}
+   ${locked!==null?`<i class="gp-guess-marker" style="left:${locked}%"></i>`:''}
+   ${markers.map((r,i)=>`<i title="${esc(r.name||player(g,r.id)?.name)}: ${r.guess}" class="gp-guess-marker" style="left:${r.guess}%;--marker-y:${i%3*8}px"></i>`).join('')}
+   </div><div class="gp-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>${target?'<div class="gp-target-note">Secret target · <b>'+g.target+'</b></div>':''}</div>`;
+ }
+ reveal(g,host){
+  const byScore=[...g.results].sort((a,b)=>b.points-a.points);
+  let h=`<div class="gp-reveal-head"><span class="gp-overline">THE REVEAL</span><h2>${g.results.length?'Here’s how you did':'Round skipped'}</h2></div>`;
+  if(g.kind==='wavelength')h+=`${g.clue?'<div class="gp-clue">'+esc(g.clue)+'</div>':''}${this.spectrum(g,true,false)}<div class="gp-result-list">${byScore.map(r=>`<div><span><strong>${esc(r.name||player(g,r.id)?.name)}</strong><small>Guess ${r.guess} · ${Math.abs(r.guess-g.target)} away</small></span><b>+${r.points} pts</b></div>`).join('')}</div>`;
+  if(g.kind==='bluff')h+=`<div class="gp-truth"><small>THE REAL ANSWER</small><h2>${esc(g.answer)}</h2><p>${esc(g.explanation)}</p></div>`;
+  if(g.kind==='impostor')h+=`<div class="gp-truth"><small>${g.found?(g.escaped?'CAUGHT, BUT ESCAPED':'OUTSIDER CAUGHT'):'OUTSIDER GOT AWAY'}</small><h2>${esc(player(g,g.odd)?.name)}</h2><p>Secret word: ${esc(g.answer)}${g.finalGuess?' · Final guess: '+esc(g.finalGuess):''}</p></div>`;
+  if(g.kind==='bluff'&&g.options.length)h+=`<div class="gp-panel gp-answer-reveal"><h3>Who wrote what?</h3>${g.options.map(o=>`<div class="gp-answer-row"><div><strong>${esc(o.text)}</strong><small>${o.truth?'Real answer':'Written by '+esc(player(g,o.owner)?.name)}</small></div><b>${Object.values(g.votes).filter(v=>v===o.id).length} votes</b></div>`).join('')}</div>`;
+  if(g.kind!=='wavelength')h+=`<div class="gp-result-list">${byScore.map(r=>`<div><span><strong>${esc(r.name||player(g,r.id)?.name)}${g.kind==='impostor'&&r.id===g.odd?' · Outsider':''}</strong><small>${esc(g.entries[r.id]||'')} · ${r.votes||0} vote${r.votes===1?'':'s'}</small></span><b>+${r.points} pts</b></div>`).join('')}</div>`;
+  return h+(host?button('next',g.config.roundLimit&&g.round>=g.config.roundLimit?'Show final scores':'Next round'):'<p class="gp-wait">Waiting for the host to continue.</p>');
+ }
+ render(){
+  if(this.disposed)return;
+  const focused=document.activeElement,focusId=focused?.id,selection=focused?.selectionStart;
+  this.root.classList.add('gp-root');
+  let h=this.screen==='library'?this.library():this.screen==='setup'?this.setup():this.session();
+  this.root.innerHTML=h+`<div class="gp-feedback" role="status">${this.busy?'Saving…':esc(this.error||this.say)}</div>`;
+  if(focusId&&['gpDraft','gpGuestName','gpGameName'].includes(focusId)){const input=this.root.querySelector('#'+focusId);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(selection,selection);}catch{}}}
+ }
+ async doAction(action,actor=this.actor){
+  if(this.test){this.receive(reduceGame(this.game,actor,{round:this.game.round,...action}));return;}
+  await this.store.action(this.roomId,actor,{round:this.game.round,...action});
+ }
+ async act(a,v){
+  if(this.busy||this.disposed)return;
+  this.error='';this.say='';
+  if(a==='select'){this.kind=v;this.config=cfgDefaults(v);this.screen='setup';this.render();this.scroll();return;}
+  if(a==='back'){
+   this.listenerVersion++;this.roomStop?.();this.roomStop=null;this.game=null;this.displayId=null;this.showTV=false;this.actor=this.homeActor;this.test=false;this.screen='library';this.settingsOpen=false;this.clearDraft();this.render();this.scroll();return;
+  }
+  if(a==='resume'){if(this.active.some(x=>x.roomId===v))this.connect(v);return;}
+  if(a==='previewTV'){this.showTV=!this.showTV;this.render();return;}
+  if(a==='category'){this.config.categories=this.config.categories.includes(v)?this.config.categories.filter(c=>c!==v):[...this.config.categories,v];this.render();return;}
+  if(a==='allCats'||a==='noCats'){this.config.categories=a==='allCats'?Object.keys(wavePrompts):[];this.render();return;}
+  if(a==='toggleSettings'){this.settingsOpen=!this.settingsOpen;this.config={...this.game.config,categories:[...this.game.config.categories],testPlayers:this.game.players.length};this.render();return;}
+  if(a==='switch'){this.actor=this.testActors.find(x=>x.id===v)||this.actor;this.clearDraft();this.render();return;}
+  if(a==='pick'){this.choice=v;this.render();return;}
+  if(a==='openTV'||a==='copyTV'){
+   if(!this.displayId&&this.guest){this.error='Ask the host to enable the TV display.';this.render();return;}
+   let win=null;
+   if(a==='openTV')win=window.open('about:blank','_blank');
+   try{
+    const id=this.displayId||await this.store.ensureDisplay(this.roomId,this.actor);this.displayId=id;
+    const url=new URL('tv.html',location.href);url.search='';url.hash='';url.searchParams.set('display',id);
+    if(a==='openTV'&&win){win.opener=null;win.location.href=url.href;this.say='TV display opened in a new tab.';this.render();}
+    else try{await navigator.clipboard.writeText(url.href);this.say=a==='openTV'?'Pop-up blocked. TV link copied; open it in another tab.':'TV link copied. Open it on your TV or cast the TV tab.';this.render();}catch{this.render();this.root.querySelector('.gp-feedback').innerHTML=`<label>Copy TV link<input readonly value="${esc(url.href)}" onclick="this.select()"></label>`;}
+   }catch(e){win?.close();this.error=e.message;this.render();}
+   return;
+  }
+  if(a==='share'){
+   const url=new URL('play.html',location.href);url.search='';url.hash='';url.searchParams.set('room',this.roomId);
+   try{await navigator.clipboard.writeText(url.href);this.say='Invite copied. Send it to your guests.';this.render();}catch{this.root.querySelector('.gp-feedback').innerHTML=`<label>Copy this link<input readonly value="${esc(url.href)}" onclick="this.select()"></label>`;}
+   return;
+  }
+  if(['end','skip','remove','leave'].includes(a)&&!confirm(a==='end'?'Close this game for everyone?':a==='skip'?'Skip the current round?':a==='leave'?'Leave this game? If you are playing in this round, it will be skipped.':'Remove this player between rounds?'))return;
+  this.busy=true;this.render();
+  try{
+   if(a==='test'){
+    this.test=true;this.screen='session';this.testActors=[];this.testCount=0;
+    const n=Math.max(this.config.format==='team'?4:games[this.kind].min,Math.min(this.config.limit,this.config.testPlayers));
+    const actor={id:'test-1',name:this.gameName.trim()||'You',guest:false};this.testActors.push(actor);this.actor=actor;let g=makeGame(this.kind,actor,this.config);this.testCount=1;
+    for(let i=1;i<n;i++){const preferred=['You','Alex','Jordan','Sam','Casey','Taylor','Morgan','Riley','Jamie','Cameron','Avery','Drew'][i];const name=preferred.toLowerCase()===actor.name.toLowerCase()?preferred+' (test)':preferred;const fake={id:'test-'+(i+1),name,guest:false};this.testActors.push(fake);g=reduceGame(g,fake,{type:'join'});this.testCount++;}
+    this.phaseKey='';this.receive(g);this.scroll();
+   }else if(a==='addTest'){
+    const n=++this.testCount,actor={id:'test-'+n,name:'Player '+n,guest:false};this.game=reduceGame(this.game,actor,{type:'join'});this.testActors.push(actor);this.render();
+   }else if(a==='create'){
+    const name=this.gameName.trim();if(!name)throw Error('Enter your game name.');const actor={...this.homeActor,name};this.actor=actor;const id=await this.store.create(actor,this.kind,this.config);if(!this.disposed){this.connect(id);this.scroll();}
+   }else if(a==='joinGuest'){
+    const name=this.guestName.trim();if(!name)throw Error('Enter your display name.');
+    const actor={id:this.actor?.id||newGuestId(),name,guest:true};await this.doAction({type:'join'},actor);this.actor=actor;try{sessionStorage.setItem('hh-party-'+this.roomId,JSON.stringify(actor));}catch{}this.render();
+   }else if(a==='join'){const name=this.gameName.trim();if(!name)throw Error('Enter your game name.');const actor={...this.homeActor,name};await this.doAction({type:'join'},actor);this.actor=actor;}
+   else if(a==='leave'){await this.doAction({type:'leave'});if(!this.guest&&!this.test){this.listenerVersion++;this.roomStop?.();this.roomStop=null;this.game=null;this.actor=this.homeActor;this.screen='library';this.say='You left the game.';}else if(this.test){this.actor=this.testActors.find(x=>x.id===this.game.host);this.clearDraft();}else{this.say='You left the game. You can join again at any time.';}}
+   else if(a==='end'){await this.doAction({type:'end'});if(!this.guest&&!this.test){this.listenerVersion++;this.roomStop?.();this.roomStop=null;this.game=null;this.actor=this.homeActor;this.screen='library';this.say='Game closed.';}}
+   else if(a==='saveSettings'){await this.doAction({type:'settings',config:this.config});this.settingsOpen=false;this.say='Settings saved.';}
+   else if(a==='team'||a==='remove')await this.doAction({type:a,id:v});
+   else{
+    const value=a==='guess'?this.guess:a==='vote'?this.choice:this.draft;
+    await this.doAction({type:a,value});
+   }
+  }catch(e){this.error=e.message||'Something went wrong. Try again.';}
+  finally{this.busy=false;this.render();}
+ }
+ scroll(){this.root.scrollIntoView({block:'start',behavior:'smooth'});}
+}
+
+return {PartyUI};
+})();
+new M_game_ui.PartyUI(document.getElementById("partyRoot"),{localOnly:true});
+</script></body></html>
