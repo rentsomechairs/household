@@ -53,6 +53,97 @@ service cloud.firestore {
       }
     }
 
+    // Invite-only game rooms. An unguessable room URL is the access capability.
+    // Guests do not authenticate or receive any new household permissions.
+    match /partyRooms/{roomId} {
+      function validRoom() {
+        return roomId.matches('^[a-f0-9]{32}$');
+      }
+      function validState() {
+        return request.resource.data.keys().hasOnly(['owner','createdAt','expiresAt','state','displayId'])
+          && (!('displayId' in request.resource.data) || (request.resource.data.displayId is string && request.resource.data.displayId.matches('^[a-f0-9]{32}$')))
+          && request.resource.data.state is map
+          && request.resource.data.state.version == 2
+          && request.resource.data.state.kind in ['wavelength','bluff','comedy','impostor']
+          && request.resource.data.state.players is list
+          && request.resource.data.state.players.size() >= 1
+          && request.resource.data.state.players.size() <= 12
+          && request.resource.data.state.phase in ['lobby','clue','guess','write','vote','escape','result','complete','ended'];
+      }
+      allow get: if validRoom() && resource.data.expiresAt > request.time.toMillis();
+      allow list: if false;
+      allow create: if signedIn() && validRoom() && validState()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.createdAt is int
+        && request.resource.data.expiresAt is int
+        && request.resource.data.createdAt <= request.time.toMillis() + 60000
+        && request.resource.data.expiresAt > request.time.toMillis()
+        && request.resource.data.expiresAt <= request.time.toMillis() + 43300000;
+      allow update: if validRoom() && validState()
+        && resource.data.expiresAt > request.time.toMillis()
+        && resource.data.state.phase != 'ended'
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.expiresAt == resource.data.expiresAt
+        && request.resource.data.state.host == resource.data.state.host
+        && request.resource.data.state.kind == resource.data.state.kind
+        && (('displayId' in resource.data) ? request.resource.data.displayId == resource.data.displayId : (!('displayId' in request.resource.data) || signedIn()));
+      allow delete: if signedIn() && request.auth.uid == resource.data.owner;
+    }
+
+    // A separate random capability for the public TV read-only projection.
+    // The mapping is readable by rules, never by browsers. The game-room secret
+    // is not exposed in the public scoreboard document or TV URL.
+    match /partyDisplayKeys/{displayId} {
+      function linkedRoom() {
+        return getAfter(/databases/$(database)/documents/partyRooms/$(request.resource.data.roomId)).data;
+      }
+      allow read, update, delete: if false;
+      allow create: if signedIn() && displayId.matches('^[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['roomId','expiresAt'])
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.matches('^[a-f0-9]{32}$')
+        && linkedRoom().displayId == displayId
+        && linkedRoom().expiresAt == request.resource.data.expiresAt
+        && linkedRoom().expiresAt > request.time.toMillis();
+    }
+    match /partyDisplays/{displayId} {
+      function validProjection(mapping, room) {
+        return displayId.matches('^[a-f0-9]{32}$')
+          && request.resource.data.keys().hasOnly(['expiresAt','view'])
+          && request.resource.data.expiresAt is int
+          && request.resource.data.expiresAt == room.expiresAt
+          && request.resource.data.expiresAt == mapping.expiresAt
+          && request.resource.data.expiresAt > request.time.toMillis()
+          && room.displayId == displayId
+          && request.resource.data.view is map
+          && request.resource.data.view.kind == room.state.kind
+          && request.resource.data.view.round == room.state.round
+          && request.resource.data.view.phase == room.state.phase;
+      }
+      function validCreate() {
+        let mapping = getAfter(/databases/$(database)/documents/partyDisplayKeys/$(displayId)).data;
+        let roomId = mapping.roomId;
+        let room = getAfter(/databases/$(database)/documents/partyRooms/$(roomId)).data;
+        return validProjection(mapping, room);
+      }
+      function validUpdate() {
+        let mapping = get(/databases/$(database)/documents/partyDisplayKeys/$(displayId)).data;
+        let roomId = mapping.roomId;
+        let before = get(/databases/$(database)/documents/partyRooms/$(roomId)).data;
+        let after = getAfter(/databases/$(database)/documents/partyRooms/$(roomId)).data;
+        return validProjection(mapping, after)
+          && request.resource.data.expiresAt == resource.data.expiresAt
+          && before.state != after.state;
+      }
+      allow get: if displayId.matches('^[a-f0-9]{32}$') && resource.data.expiresAt > request.time.toMillis();
+      allow list, delete: if false;
+      allow create: if signedIn() && validCreate();
+      // A spectator who only knows the display link cannot update the game or
+      // scoreboard. A genuine game action must atomically modify the room.
+      allow update: if validUpdate();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
