@@ -96,3 +96,20 @@ body.gp-playing{overflow:hidden!important;overscroll-behavior:none}
 .gp-game-identity span{font-size:12px;color:var(--gp-muted,#667a70)}
 
 .gp-offline-notice{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:#e4ae421c;border:1px solid #e4ae4259;color:#f3ce87;font-size:12px;border-radius:10px;flex-shrink:0}.gp-offline-notice>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gp-viewport .gp-offline-notice .gp-btn{font-size:11px;min-height:28px;padding:4px 7px}
+
+/* Host recovery lobby: distinguish owned rooms and keep the close operation inline. */
+.gp-host-room{align-items:center;gap:10px}
+.gp-host-room-info{min-width:0;flex:1}
+.gp-host-room-info strong,.gp-host-room-info small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-owned-room{border-color:#68aa93;background:#f2faf6}
+.gp-host-room-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.gp-host-room-actions>div{display:flex;align-items:stretch;gap:6px}
+.gp-host-room-actions .gp-btn{min-height:38px;font-size:12px;padding:7px 10px;white-space:nowrap}
+.gp-host-room-actions>small{font-weight:750;color:#934b42}
+.gp-host-empty{padding:13px 14px;border:1px solid #86aa9a3d;border-radius:13px;background:#f5f9f7;color:#506d60;font-size:13px}
+.gp-reconnect-card{border-color:#d9b977;background:#fff9ed}
+@media(max-width:430px){.gp-host-room-actions>div{flex-direction:column;gap:4px}.gp-host-room-actions .gp-btn{min-height:34px;padding:5px 10px}.gp-host-room-info small{white-space:normal}}
+.gp-host-room-heading-actions{display:flex;align-items:center;gap:4px}
+.gp-host-room-heading-actions .gp-btn{font-size:12px;white-space:nowrap;padding:6px 9px}
+.gp-recovery-panel{margin:0 0 10px;display:flex;flex-direction:column;gap:9px}
+.gp-viewport .gp-room-meta .gp-btn.slim{padding:5px 7px;min-height:28px;font-size:11px;white-space:nowrap}
