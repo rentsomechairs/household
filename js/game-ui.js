@@ -1,7 +1,7 @@
-import {projectTV,renderTV} from './tv-view.js?v=party4';
-import {games,wavePrompts} from './game-content.js?v=party4';
-import {makeGame,reduceGame,ready,guessers,pointFor} from './game-engine.js?v=party4';
-import {newGuestId} from './game-store.js?v=party4';
+import {projectTV,renderTV} from './tv-view.js?v=party6';
+import {games,wavePrompts} from './game-content.js?v=party6';
+import {makeGame,reduceGame,ready,guessers,pointFor,canReroll,spokenOdd,oddHint,oddJudge} from './game-engine.js?v=party6';
+import {newGuestId} from './game-store.js?v=party6';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const count=(o)=>Object.keys(o||{}).length;
@@ -17,25 +17,71 @@ const formatScore=x=>Number.isInteger(x)?String(x):Number(x).toFixed(2).replace(
 function stageBadge(g){return `<span class="gp-pill">${g.phase==='lobby'?'Lobby':g.phase==='complete'?'Finished':`Round ${g.round}${g.config.roundLimit?' / '+g.config.roundLimit:''}`}</span><span class="gp-pill ${g.phase==='result'?'gold':''}">${headings[g.phase]||'In play'}</span>`;}
 export class PartyUI{
  constructor(root,{store=null,actor=null,guest=false,localOnly=false,roomId=null}={}){
-  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?(roomId?'session':'guest-lobby'):'library';this.active=[];this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||'You';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';this.sessionTab='play';this.page=0;this.settingsPage='general';this.detailMode='points';this.screens=[];this.screenStop=null;this.synced=new Set();this.pendingGuest=false;this.copyURL='';
+  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?(roomId?'session':'guest-lobby'):'library';this.active=[];this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||'You';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';this.sessionTab='play';this.page=0;this.settingsPage='general';this.detailMode='points';this.screens=[];this.screenStop=null;this.synced=new Set();this.pendingGuest=false;this.copyURL='';this.snapshotSequence=0;this.syncState='connecting';this.syncPending=null;this.syncTimer=null;this.listenerFailed=false;this.watchGeneration=0;
   this.root.addEventListener('click',this.onClick=e=>{const el=e.target.closest('[data-act]');if(el&&this.root.contains(el)&&!el.disabled)this.act(el.dataset.act,el.dataset.value);});
   this.root.addEventListener('input',this.onInput=e=>{if(e.target.id==='gpDraft')this.draft=e.target.value;if(e.target.id==='gpGuestName')this.guestName=e.target.value;if(e.target.id==='gpGameName')this.gameName=e.target.value;if(e.target.id==='gpSlider'){this.guess=Number(e.target.value);const v=this.root.querySelector('#gpGuessValue');if(v)v.textContent=this.guess;}});
   this.root.addEventListener('change',this.onChange=e=>{if(e.target.id==='gpSimPlayer'){this.act('switch',e.target.value);return;}const k=e.target.dataset.config;if(!k)return;this.config[k]=['limit','roundLimit','testPlayers'].includes(k)?Number(e.target.value):k==='guestOpen'?e.target.checked:e.target.value;if(k==='format'&&this.config.format==='team'){this.config.limit=Math.max(4,this.config.limit);this.config.testPlayers=Math.max(4,this.config.testPlayers);}if(k==='limit')this.config.testPlayers=Math.min(this.config.testPlayers,this.config.limit);this.render();});
   if(this.guest){try{this.guestName=this.guestName||sessionStorage.getItem('hh-party-name')||'';}catch{}if(roomId)this.connect(roomId);try{this.activeStop=this.store.watchLobby(p=>{this.active=p||[];if(this.screen==='guest-lobby')this.render();},e=>{this.error='Lobby unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
   else if(this.store){try{this.activeStop=this.store.watchActive(p=>{if(this.disposed)return;this.active=p||[];if(this.screen==='library'||this.screen==='setup')this.render();for(const r of this.active){if(this.synced.has(r.roomId))continue;this.synced.add(r.roomId);this.store.publishRoom?.(r.roomId,this.actor).catch(e=>console.warn('Lobby sync',e.message));}},e=>{this.error='Live games unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
+  this.resumeSync=()=>{if(!document.hidden)this.syncLive();};document.addEventListener?.('visibilitychange',this.resumeSync);globalThis.addEventListener?.('online',this.resumeSync);globalThis.addEventListener?.('focus',this.resumeSync);this.offlineSync=()=>{if(this.screen==='session'&&!this.test){this.syncState='reconnecting';this.render();}};globalThis.addEventListener?.('offline',this.offlineSync);
   this.viewportUpdate=()=>{const vv=globalThis.visualViewport;if(vv&&this.root.style)this.root.style.setProperty('--gp-viewport-height',vv.height+'px');this.fitPanel();};globalThis.visualViewport?.addEventListener('resize',this.viewportUpdate);this.viewportUpdate();
   this.render();
  }
- dispose(){this.disposed=true;this.listenerVersion++;this.roomStop?.();this.activeStop?.();this.screenStop?.();globalThis.visualViewport?.removeEventListener('resize',this.viewportUpdate);this.root.classList.remove?.('gp-viewport');document.body?.classList.remove('gp-playing');if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.root.removeEventListener('click',this.onClick);this.root.removeEventListener('input',this.onInput);this.root.removeEventListener('change',this.onChange);}
+ dispose(){this.disposed=true;this.listenerVersion++;this.stopSync();document.removeEventListener?.('visibilitychange',this.resumeSync);globalThis.removeEventListener?.('online',this.resumeSync);globalThis.removeEventListener?.('focus',this.resumeSync);globalThis.removeEventListener?.('offline',this.offlineSync);this.roomStop?.();this.activeStop?.();this.screenStop?.();globalThis.visualViewport?.removeEventListener('resize',this.viewportUpdate);this.root.classList.remove?.('gp-viewport');document.body?.classList.remove('gp-playing');if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.root.removeEventListener('click',this.onClick);this.root.removeEventListener('input',this.onInput);this.root.removeEventListener('change',this.onChange);}
  clearDraft(){this.draft='';this.guess=50;this.choice='';}
- receive(g){
-  const key=g?g.round+':'+g.phase:'';
+ receive(g,force=false){
+  if(g&&this.game&&!this.test&&(Number(g.revision)||0)<(Number(this.game.revision)||0))return;
+  if(!force&&g&&this.game&&JSON.stringify(g)===JSON.stringify(this.game))return;
+  const key=g?g.round+':'+g.phase+':'+(g.prompt?.key||''):'';
   if(this.phaseKey!==key){this.clearDraft();this.phaseKey=key;this.page=0;if(!['settings','connectTV','tvPreview'].includes(this.sessionTab))this.sessionTab='play';}
   this.game=g;
   if(g)this.kind=g.kind;
   this.render();
  }
- connect(id){this.roomStop?.();this.roomStop=null;const version=++this.listenerVersion;this.roomId=id;if(this.guest){this.actor=null;try{this.actor=JSON.parse(sessionStorage.getItem('hh-party-'+id)||'null');}catch{}}this.game=null;this.sessionTab='play';this.page=0;this.displayId=null;this.showTV=false;this.screen='session';this.test=false;this.error='';this.settingsOpen=false;this.phaseKey='';try{this.roomStop=this.store.watch(id,room=>{if(this.disposed||version!==this.listenerVersion)return;if(!room){this.error='This invitation no longer exists.';this.receive(null);return;}this.displayId=room.displayId||null;this.receive(room.state);if(this.guest&&this.pendingGuest){this.pendingGuest=false;if(!player(room.state,this.actor?.id)&&room.state.config.guestOpen&&room.state.players.length<room.state.config.limit&&!['ended','complete'].includes(room.state.phase))this.act('joinGuest');}},e=>{if(this.disposed||version!==this.listenerVersion)return;this.error='Could not open this game. Check the link, connection, and whether the host published the updated rules. ('+e.code+')';this.render();});}catch(e){this.error=e.message;}this.render();}
+ stopSync(){clearInterval(this.syncTimer);this.syncTimer=null;this.syncPending=null;}
+ isCurrentRoom(id,version){return !this.disposed&&this.screen==='session'&&!this.test&&this.roomId===id&&this.listenerVersion===version;}
+ applyRoom(room){
+  const changed=this.syncState!=='live';
+  this.syncState='live';
+  if(!room){this.error='This invitation no longer exists.';this.receive(null,true);return;}
+  const displayChanged=this.displayId!==(room.displayId||null);
+  this.displayId=room.displayId||null;
+  if(!this.game)this.error='';
+  this.receive(room.state,changed||displayChanged);
+  if(this.guest&&this.pendingGuest){
+   this.pendingGuest=false;
+   if(!player(room.state,this.actor?.id)&&room.state.config.guestOpen&&room.state.players.length<room.state.config.limit&&!['ended','complete'].includes(room.state.phase))this.act('joinGuest');
+  }
+ }
+ attachRoomWatch(id,version){
+  this.roomStop?.();this.roomStop=null;this.listenerFailed=false;const watch=++this.watchGeneration;
+  const active=()=>this.isCurrentRoom(id,version)&&watch===this.watchGeneration;
+  const failed=e=>{if(!active())return;this.listenerFailed=true;this.syncState='reconnecting';if(!this.game)this.error='Could not open this game. Check the invite and connection. ('+(e.code||e.message||'offline')+')';this.render();};
+  try{this.roomStop=this.store.watch(id,room=>{if(!active())return;this.snapshotSequence++;this.applyRoom(room);},failed);}catch(e){failed(e);}
+ }
+ async syncLive(manual=false){
+  if(this.disposed||this.test||this.screen!=='session'||!this.roomId||!this.store?.fetchRoom||(!manual&&(document.hidden||['complete','ended'].includes(this.game?.phase)))||this.syncPending)return;
+  const id=this.roomId,version=this.listenerVersion,sequence=this.snapshotSequence,token={};this.syncPending=token;
+  let timeout;
+  if(manual){this.error='';this.syncState='syncing';this.render();}
+  try{
+   const room=await Promise.race([this.store.fetchRoom(id),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timed out.')),12000);timeout.unref?.();})]);
+   if(!this.isCurrentRoom(id,version))return;
+   // A newer listener update may have arrived while the server read was pending.
+   if(sequence===this.snapshotSequence||(room?.state&&((Number(room.state.revision)||0)>(Number(this.game?.revision)||0))))this.applyRoom(room);
+   else if(this.syncState!=='live'){this.syncState='live';this.render();}
+   if(this.listenerFailed)this.attachRoomWatch(id,version);
+  }catch(e){if(this.isCurrentRoom(id,version)&&(sequence===this.snapshotSequence||this.listenerFailed)){const changed=this.syncState!=='reconnecting';this.syncState='reconnecting';if(changed)this.render();}}
+  finally{clearTimeout(timeout);if(this.syncPending===token)this.syncPending=null;}
+ }
+ connect(id){
+  this.stopSync();this.roomStop?.();this.roomStop=null;const version=++this.listenerVersion;this.roomId=id;
+  if(this.guest){this.actor=null;try{this.actor=JSON.parse(sessionStorage.getItem('hh-party-'+id)||'null');}catch{}}
+  this.game=null;this.sessionTab='play';this.page=0;this.displayId=null;this.showTV=false;this.screen='session';this.test=false;this.error='';this.settingsOpen=false;this.phaseKey='';this.snapshotSequence=0;this.syncState='connecting';
+  this.attachRoomWatch(id,version);
+  if(this.store?.fetchRoom){this.syncTimer=setInterval(()=>this.syncLive(),15000);this.syncTimer.unref?.();}
+  this.render();
+ }
  library(){const active=this.active.filter(a=>a.expiresAt>Date.now());return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a game, invite your people, and play together.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div>
  ${active.length?`<div class="gp-library-head"><h3>Active rooms</h3><span>Join or resume a game</span></div><div class="gp-room-list">${active.map(a=>`<div class="gp-active"><div><span class="gp-live-dot"></span> Active room <strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>Hosted by ${esc(a.host)}</small></div>${button('resume','Open room','secondary',a.roomId)}</div>`).join('')}</div>`:''}
  ${!this.localOnly?`<div class="gp-lobby-invite"><div><strong>Guest lobby</strong><small>One permanent link for all open games.</small></div>${button('share','Copy lobby link','secondary')}</div>`:''}<div class="gp-library-head"><h3>All games</h3></div>
@@ -46,14 +92,14 @@ export class PartyUI{
   return `<div class="gp-config-grid">
    ${field('Player limit',select('limit',numericOpts(c.format==='team'?4:min,12),c.limit))}
    ${field('Game length',select('roundLimit',[[0,'Casual · open ended'],...numericOpts(2,30).map(([n])=>[n,'Tournament · '+n+' rounds'])],c.roundLimit))}
-   ${kind==='wavelength'?field('Clue style',select('mode',[['person','In person · verbal'],['online','Text · type clues']],c.mode))+field('Format',select('format',[['casual','Everyone guesses'],['team','Blue vs Coral teams']],c.format)):''}
+   ${['wavelength','impostor'].includes(kind)?field('Clue style',select('mode',[['person','In person · out loud'],['online','Online · type clues']],c.mode)):''}${kind==='wavelength'?field('Format',select('format',[['casual','Everyone guesses'],['team','Blue vs Coral teams']],c.format)):''}
   </div>
   ${kind==='wavelength'?`<div class="gp-cat-head"><div><h4>Prompt categories</h4><small>${c.categories.length} selected · ${c.categories.length*50} prompts</small></div><div>${button('allCats','All','slim')}${button('noCats','None','slim')}</div></div><div class="gp-cats">${Object.keys(wavePrompts).map((name,i)=>`<button type="button" data-act="category" data-value="${esc(name)}" class="${c.categories.includes(name)?'on':''}" aria-pressed="${c.categories.includes(name)}"><span>${['☀','♨','♧','❋','▷','♡','⌂','✈','▤','⌘','⚡','♫','◇','☁','☆','✦','$','◎','↔','❖'][i]}</span><strong>${esc(name)}</strong><small>50 prompts</small></button>`).join('')}</div>`:''}
   ${!this.test&&!this.localOnly?'<label class="gp-check"><input type="checkbox" data-config="guestOpen" '+(c.guestOpen?'checked':'')+'> Allow new guests with the invite link</label>':''}`;}
  setup(){const m=games[this.kind],min=this.config.format==='team'?4:m.min;return `<div class="gp-setup ${m.theme}"><div class="gp-setup-top">${button('back','← All games','ghost')}<span class="gp-pill">${m.min}–12 players</span></div><div class="gp-setup-title"><span class="gp-emblem">${m.icon}</span><div><h2>${m.title}</h2><p>${m.how}</p></div></div><div class="gp-panel"><h3>Game settings</h3>${field('Your game name',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Name shown in this game">`)}${this.configFields()}<div class="gp-launch-actions">${!this.localOnly?button('create','Create new room','primary'):''}</div></div><div class="gp-panel gp-test-panel"><div><h3>Test mode</h3><p>No other players or Firebase needed. Switch between simulated players to check every role.</p></div><div class="gp-test-start">${field('Simulated players',select('testPlayers',numericOpts(min,Math.max(min,this.config.limit)),Math.max(min,this.config.testPlayers)))}${button('test','Launch test','secondary')}</div></div></div>`;}
  session(){
   const g=this.game,a=this.actor;
-  if(!g)return `<div class="gp-session gp-wait-screen"><div class="gp-session-head">${button('back',this.guest?'← Lobby':'← Games','ghost')}</div><div class="gp-stage gp-center"><div class="gp-emblem">✦</div><h2>${this.error?'Room unavailable':'Connecting…'}</h2><p>${this.error?'Choose another game from the lobby.':'Waiting for the game room.'}</p></div></div>`;
+  if(!g)return `<div class="gp-session gp-wait-screen"><div class="gp-session-head">${button('back',this.guest?'← Lobby':'← Games','ghost')}</div><div class="gp-stage gp-center"><div class="gp-emblem">✦</div><h2>${this.error?'Room unavailable':'Connecting…'}</h2><p>${this.error?'Check your connection or choose another game from the lobby.':'Waiting for the game room.'}</p>${this.syncButton()}</div></div>`;
   const meta=games[g.kind],p=player(g,a?.id),host=a?.id===g.host,member=!!p,active=g.roundPlayers.includes(a?.id);
   const tab=this.sessionTab;
   let h=`<div class="gp-session ${meta.theme} gp-state-${g.phase}"><header class="gp-session-head"><div class="gp-game-heading">${button('back','←','ghost')}<div class="gp-session-name"><span>${meta.icon}</span> ${meta.title}<small>${g.phase==='lobby'?'Waiting room':g.phase==='complete'?'Final results':`Round ${g.round}${g.config.roundLimit?' / '+g.config.roundLimit:''}`}</small></div></div><div class="gp-badges">${p?`<span class="gp-score-chip">★ ${formatScore(p.score)}</span>`:''}${member&&!this.test?button('tab','TV','ghost','connectTV'):''}${button('fullscreen','⛶','ghost')}</div></header>`;
@@ -71,7 +117,7 @@ export class PartyUI{
   else if(tab==='connectTV')body=this.tvPanel(g);
   else if(tab==='tvPreview'&&this.test)body=`<div class="gp-tv-preview-area">${renderTV(projectTV(g),{preview:true,animate:g.phase==='result'||g.phase==='complete'})}</div>`;
   else if(tab==='round'&&['result','complete'].includes(g.phase))body=this.roundDetails(g);
-  else body=`<div class="gp-stage gp-play-stage">${this.stage(g,p,host,active)}</div>`;
+  else body=`<div class="gp-stage gp-play-stage ${g.kind==='wavelength'?'gp-wave-stage':''}">${g.kind==='wavelength'?this.waveBoard(g,p):''}${this.stage(g,p,host,active)}</div>`;
   const tabs=[['play','▷','Play'],['scores','★','Scores'],['room','⚙','Room']];
   h+=`<div class="gp-session-body">${body}</div><nav class="gp-game-nav" aria-label="Game panels">${tabs.map(([k,i,l])=>`<button type="button" class="${tab===k||(k==='scores'&&tab==='round')||(k==='room'&&['settings','connectTV'].includes(tab))?'on':''}" data-act="tab" data-value="${k}"><b>${i}</b><span>${l}</span></button>`).join('')}</nav></div>`;
   return h;
@@ -91,7 +137,7 @@ export class PartyUI{
  liveSettings(g){
   const c=this.config,kind=g.kind,min=games[kind].min,cats=Object.keys(wavePrompts);
   return `<section class="gp-panel gp-live-settings"><div class="gp-row">${button('tab','‹ Room','ghost','room')}<h3>Game settings</h3></div>${kind==='wavelength'?`<div class="gp-settings-switch">${button('settingsPage','General',this.settingsPage==='general'?'selected':'ghost','general')}${button('settingsPage','Categories',this.settingsPage==='cats'?'selected':'ghost','cats')}</div>`:''}
-  ${this.settingsPage==='cats'&&kind==='wavelength'?`<div class="gp-row"><span>${c.categories.length} selected</span><div>${button('allCats','All','slim')}${button('noCats','None','slim')}</div></div><div class="gp-cats">${this.slice(cats,6).map(name=>`<button type="button" data-act="category" data-value="${esc(name)}" class="${c.categories.includes(name)?'on':''}"><strong>${esc(name)}</strong><small>50 prompts</small></button>`).join('')}</div>${this.pager(cats.length,6)}`:`<div class="gp-config-grid">${field('Player limit',select('limit',numericOpts(c.format==='team'?4:min,12),c.limit))}${field('Length',select('roundLimit',[[0,'Open ended'],...numericOpts(2,30).map(([n])=>[n,n+' rounds'])],c.roundLimit))}${kind==='wavelength'?field('Clue style',select('mode',[['person','In person'],['online','Text clues']],c.mode))+field('Format',select('format',[['casual','Everyone guesses'],['team','Blue vs Coral']],c.format)):''}</div>${!this.test?`<label class="gp-check"><input type="checkbox" data-config="guestOpen" ${c.guestOpen?'checked':''}> List in public guest lobby</label>`:''}`}${button('saveSettings','Save settings','primary')}</section>`;
+  ${this.settingsPage==='cats'&&kind==='wavelength'?`<div class="gp-row"><span>${c.categories.length} selected</span><div>${button('allCats','All','slim')}${button('noCats','None','slim')}</div></div><div class="gp-cats">${this.slice(cats,6).map(name=>`<button type="button" data-act="category" data-value="${esc(name)}" class="${c.categories.includes(name)?'on':''}"><strong>${esc(name)}</strong><small>50 prompts</small></button>`).join('')}</div>${this.pager(cats.length,6)}`:`<div class="gp-config-grid">${field('Player limit',select('limit',numericOpts(c.format==='team'?4:min,12),c.limit))}${field('Length',select('roundLimit',[[0,'Open ended'],...numericOpts(2,30).map(([n])=>[n,n+' rounds'])],c.roundLimit))}${['wavelength','impostor'].includes(kind)?field('Clue style',select('mode',[['person','In person · out loud'],['online','Online · type clues']],c.mode)):''}${kind==='wavelength'?field('Format',select('format',[['casual','Everyone guesses'],['team','Blue vs Coral']],c.format)):''}</div>${!this.test?`<label class="gp-check"><input type="checkbox" data-config="guestOpen" ${c.guestOpen?'checked':''}> List in public guest lobby</label>`:''}`}${button('saveSettings','Save settings','primary')}</section>`;
  }
  tvPanel(g){
   const screens=this.screens.filter(s=>s.expiresAt>Date.now());
@@ -120,6 +166,20 @@ export class PartyUI{
   ${team?`<div class="gp-team-scores"><div class="blue">Blue <b>${formatScore(g.teamScores[0])}</b></div><div class="coral">Coral <b>${formatScore(g.teamScores[1])}</b></div></div>`:g.kind==='wavelength'?'<div class="gp-total">Combined score <strong>'+g.teamPoints+'</strong></div>':''}
   <div class="gp-roster">${this.slice(all,6).map(x=>`<div class="gp-person ${x.id===p.id?'you':''}"><span class="gp-avatar ${team?(x.team?'coral':'blue'):''}">${esc(initials(x.name))}</span><div><strong>${esc(x.name)}${x.id===p.id?' (you)':''}</strong><small>${[x.id===g.host?'Host':null,x.guest?'Guest':null,g.giver===x.id&&g.phase!=='lobby'?'Clue giver':null,team?(x.team?'Coral':'Blue'):null,!g.roundPlayers.includes(x.id)&&g.phase!=='lobby'&&!['result','complete'].includes(g.phase)?'Next round':null].filter(Boolean).join(' · ')||'Player'}</small></div><b>${formatScore(x.score)}</b>${host&&g.phase==='lobby'&&team?button('team','⇄','slim',x.id):''}${host&&x.id!==g.host&&['lobby','result'].includes(g.phase)?button('remove','×','slim',x.id):''}</div>`).join('')}</div>${this.pager(all.length,6)}${['result','complete'].includes(g.phase)?button('tab','Round details','secondary','round'):''}</div>`;
  }
+ syncButton(){
+  if(this.test||!this.store?.fetchRoom)return '';
+  const status=this.syncState==='live'?'Live':this.syncState==='syncing'?'Syncing…':this.syncState==='reconnecting'?'Reconnect':'Connecting…';
+  return `<button type="button" class="gp-btn ghost gp-sync ${this.syncState==='live'?'is-live':''}" data-act="sync" title="Refresh game from server" aria-label="Refresh game from server: ${status}"><i></i>${status} ↻</button>`;
+ }
+ waveBoard(g,p){
+  const giver=player(g,g.giver),inRound=['clue','guess','result'].includes(g.phase),team=g.config.format==='team';
+  const sorted=[...g.players].sort((a,b)=>b.score-a.score);
+  return `<section class="gp-wave-board" aria-label="Live scores and hint giver">
+   <div class="gp-wave-role"><div><small>${inRound?'Hint giver':'Live scores'}</small><strong title="${inRound?esc(giver?.name||'Player'):''}">${inRound?esc(giver?.name||'Player')+(giver?.id===p.id?' (you)':''):g.phase==='lobby'?'Waiting to start':'Game finished'}</strong></div><div class="gp-wave-tools">${canReroll(g,p.id)?button('reroll','↻ Skip prompt','ghost'):''}${this.syncButton()}</div></div>
+   <div class="gp-wave-total">${team?`<span class="blue">Blue <b>${formatScore(g.teamScores[0])}</b></span><span class="coral">Coral <b>${formatScore(g.teamScores[1])}</b></span>`:`<span>Combined score <b>${formatScore(g.teamPoints)}</b></span>`}</div>
+   <div class="gp-wave-ranks" style="--wave-cols:${sorted.length<=2?2:sorted.length<=6?3:4}">${sorted.map(x=>`<div class="gp-wave-rank ${x.id===p.id?'you':''} ${team?(x.team?'coral':'blue'):''}" title="${esc(x.name)}: ${formatScore(x.score)} points"><span>${esc(x.name)}</span><b>${formatScore(x.score)}</b></div>`).join('')}</div>
+  </section>`;
+ }
  stage(g,p,host,active){
   const me=p.id,meta=games[g.kind];
   if(g.phase==='lobby')return `<div class="gp-center"><div class="gp-emblem">${meta.icon}</div><h2>${g.players.length<2?'Waiting for second player':'Ready to play?'}</h2><p>${g.config.format==='team'?'At least two players per team. Use ⇄ to change teams.':`Minimum ${meta.min} players. Invite up to ${g.config.limit}.`}</p>${host?button('start','Start game','primary','',!ready(g)):'<p>Your host will start the game.</p>'}${button('tab','View players','ghost','scores')}${!this.test?button('share','Copy guest lobby link','secondary'):''}</div>`;
@@ -136,9 +196,20 @@ export class PartyUI{
    if(has(g.entries,me))return `<h2>Guess locked!</h2>${this.spectrum(g,false,false,g.entries[me])}<p>Your guess: ${g.entries[me]}</p>${this.progress(count(g.entries),guessers(g).length,'guesses locked')}`;
    return `<h2>${g.config.mode==='person'?'Listen to the clue':'Where does this clue fit?'}</h2>${g.clue?'<div class="gp-clue">'+esc(g.clue)+'</div>':''}<p>Drag directly on the number line.</p>${this.spectrum(g,false,true)}<div class="gp-value"><span>Your guess</span><strong id="gpGuessValue">${this.guess}</strong></div>${button('guess','Lock guess','primary')}${this.progress(count(g.entries),guessers(g).length,'guesses locked')}`;
   }
-  if(g.kind==='impostor'&&g.phase==='escape')return `<h2>${g.odd===me?'You were caught!':'The outsider was caught'}</h2><p>${g.odd===me?'One chance to work out the secret word and earn two points.':esc(player(g,g.odd)?.name)+' has one chance to escape.'}</p>${g.odd===me?this.answerBox('Guess the secret word','escape','Submit final guess'):''}`;
+  if(g.kind==='impostor'&&g.phase==='escape'){
+   if(spokenOdd(g)){
+    const judge=oddJudge(g),caught=player(g,g.odd)?.name||'The outsider',judgeName=player(g,judge)?.name||'The judge';
+    if(g.odd===me)return `<div class="gp-center gp-odd-escape"><div class="gp-emblem">◉</div><h2>You were caught!</h2><p>Say your one final guess out loud. Get it right for 2 points.</p><div class="gp-role danger"><small>Your subtle hint</small><strong>${esc(oddHint(g))}</strong></div><p>${esc(judgeName)} will confirm your answer.</p></div>`;
+    if(me===judge)return `<h2>Judge the final guess</h2><p>Listen to ${esc(caught)}’s one spoken guess. Keep your screen private.</p><div class="gp-role gp-odd-secret"><small>Secret word</small><strong>${esc(g.answer)}</strong></div><p>Did they say the correct word?</p><div class="gp-odd-judge">${button('judgeEscape','✓ Correct · +2','primary','correct')}${button('judgeEscape','✕ Incorrect','secondary','incorrect')}</div>`;
+    return `<div class="gp-center gp-odd-escape"><div class="gp-emblem">◉</div><h2>${esc(caught)} was caught!</h2><p>Listen to their final guess. ${esc(judgeName)} will confirm the result.</p></div>`;
+   }
+   return `<h2>${g.odd===me?'You were caught!':'The outsider was caught'}</h2><p>${g.odd===me?'One chance to work out the secret word and earn two points.':esc(player(g,g.odd)?.name)+' has one chance to escape.'}</p>${g.odd===me?this.answerBox('Guess the secret word','escape','Submit final guess'):''}`;
+  }
   let h=`<div class="gp-prompt"><small>${g.kind==='impostor'?'CATEGORY':g.kind==='bluff'?'THE QUESTION':'MAKE IT FUNNY'}</small><h2>${esc(g.prompt.text)}</h2></div>`;
-  if(g.kind==='impostor'&&g.phase==='write')h+=g.odd===me?`<div class="gp-role danger"><strong>You’re the outsider</strong><p>Everyone else knows the word. Blend in with a clue.</p></div>`:`<div class="gp-role"><strong>Your secret word: ${esc(g.answer)}</strong><p>Give a clue that helps insiders without giving the word away.</p></div>`;
+  if(g.kind==='impostor'&&g.phase==='write'){
+   h+=g.odd===me?`<div class="gp-role danger gp-odd-secret"><small>YOUR ROLE · OUTSIDER</small><strong>You’re the outsider</strong><div class="gp-odd-private-hint"><small>Private hint</small><b>${esc(oddHint(g))}</b></div><p>Blend in without giving away your role.</p></div>`:`<div class="gp-role gp-odd-secret"><small>YOUR SECRET WORD</small><strong>${esc(g.answer)}</strong><p>Give a clue without saying the secret word.</p></div>`;
+   if(spokenOdd(g))return h+`<div class="gp-odd-verbal"><h3>Say one clue out loud</h3><p>Take turns in this order. Discuss after everyone has spoken.</p><ol class="gp-odd-order">${g.roundPlayers.map(id=>`<li class="${id===me?'you':''}"><span>${esc(player(g,id)?.name||'Player')}</span>${id===me?'<b>You</b>':''}</li>`).join('')}</ol></div>${host?button('startVote','Start voting','primary'):'<p class="gp-wait">The host will start voting when everyone has spoken.</p>'}`;
+  }
   if(g.phase==='write')return h+`<h3>${g.kind==='bluff'?'Invent a believable lie':g.kind==='comedy'?'Write your punchline':'Give a short clue'}</h3>${has(g.entries,me)?`<div class="gp-locked">✓ Answer locked <strong>${esc(g.entries[me])}</strong></div>`:this.answerBox(g.kind==='impostor'?'Your clue':'Your answer','write','Lock in')}${this.progress(count(g.entries),g.roundPlayers.length,'answers locked')}`;
   if(g.phase==='vote'){
    const options=g.options.filter(o=>o.owner!==me);
@@ -146,6 +217,7 @@ export class PartyUI{
    const heading=g.kind==='bluff'?'Which answer is true?':g.kind==='comedy'?'Which answer is funniest?':'Who is the outsider?';
    h=`<div class="gp-vote-title"><small>${esc(g.prompt.text)}</small><h2>${heading}</h2></div>`;
    if(has(g.votes,me))return h+'<div class="gp-locked">✓ Vote locked. Waiting for others.</div>'+this.progress(count(g.votes),g.roundPlayers.length,'votes locked');
+   if(spokenOdd(g))return h+`<p>Tap the person you think is the outsider.</p><div class="gp-odd-vote-grid">${options.map(o=>`<button type="button" title="${esc(o.text)}" aria-pressed="${this.choice===o.id}" class="gp-btn gp-odd-candidate ${this.choice===o.id?'selected':'secondary'}" data-act="pick" data-value="${esc(o.id)}"><span class="gp-odd-avatar">${esc(initials(o.text))}</span><span>${esc(o.text)}</span>${this.choice===o.id?'<b>✓</b>':''}</button>`).join('')}</div>`+button('vote',this.choice?'Lock vote':'Choose a player','primary','',!this.choice)+this.progress(count(g.votes),g.roundPlayers.length,'votes locked');
    if(current)h+=`<div class="gp-option-card"><span>OPTION ${i+1} OF ${options.length}</span><h3>${esc(current.text)}</h3>${g.kind==='impostor'?'<p>'+esc(g.entries[current.owner]||'')+'</p>':''}${button('pick',this.choice===current.id?'✓ Selected':'Select this answer',this.choice===current.id?'selected':'secondary',current.id)}</div>`;
    return h+this.pager(options.length,1)+button('vote',this.choice?'Lock vote':'Choose an answer','primary','',!this.choice)+this.progress(count(g.votes),g.roundPlayers.length,'votes locked');
   }
@@ -167,7 +239,7 @@ export class PartyUI{
   let h=`<div class="gp-reveal-head"><div><span class="gp-overline">THE REVEAL</span><h2>${g.results.length?'Round results':'Round skipped'}</h2></div><div class="gp-earned">+${mine?.points||0}<small>points</small></div></div>`;
   if(g.kind==='wavelength')h+=`${this.spectrum(g,true,false)}<p class="gp-result-summary">${mine?.guess!=null?`Your guess: ${mine.guess} · ${Math.abs(mine.guess-g.target)} away`:g.results.length?'Great clues make great guesses.':'No points this round.'}</p>`;
   if(g.kind==='bluff')h+=`<div class="gp-truth"><small>THE REAL ANSWER</small><h2>${esc(g.answer)}</h2><p>${esc(g.explanation)}</p></div>`;
-  if(g.kind==='impostor')h+=`<div class="gp-truth"><small>${g.found?(g.escaped?'CAUGHT, BUT ESCAPED':'OUTSIDER CAUGHT'):'OUTSIDER GOT AWAY'}</small><h2>${esc(g.results.find(r=>r.id===g.odd)?.name||player(g,g.odd)?.name)}</h2><p>Secret word: ${esc(g.answer)}${g.finalGuess?' · Final guess: '+esc(g.finalGuess):''}</p></div>`;
+  if(g.kind==='impostor')h+=`<div class="gp-truth"><small>${g.found?(g.escaped?'CAUGHT, BUT ESCAPED':'OUTSIDER CAUGHT'):'OUTSIDER GOT AWAY'}</small><h2>${esc(g.results.find(r=>r.id===g.odd)?.name||player(g,g.odd)?.name)}</h2><p>Secret word: ${esc(g.answer)}${g.finalGuess?' · Final guess: '+esc(g.finalGuess):spokenOdd(g)&&g.found?' · Spoken guess: '+(g.escaped?'correct':'incorrect'):''}</p></div>`;
   if(g.kind==='comedy'&&top)h+=`<div class="gp-truth"><small>TOP PUNCHLINE</small><h2>${esc(g.entries[top.id])}</h2><p>${esc(top.name||player(g,top.id)?.name)} · ${top.votes||0} votes</p></div>`;
   if(top)h+=`<div class="gp-round-leader"><span>★ Round leader</span><strong>${esc(top.name||player(g,top.id)?.name)} +${top.points}</strong></div>`;
   h+=button('tab','See all results','secondary','round');
@@ -201,11 +273,22 @@ export class PartyUI{
   });
  }
  async doAction(action,actor=this.actor){
-  if(this.test){this.receive(reduceGame(this.game,actor,{round:this.game.round,...action}));return;}
-  const next=await this.store.action(this.roomId,actor,{round:this.game.round,...action});if(!this.disposed&&next)this.receive(next);
+  if(this.test){this.receive(reduceGame(this.game,actor,{round:this.game.round,promptKey:this.game.prompt?.key,...action}));return;}
+  const id=this.roomId,version=this.listenerVersion,sequence=this.snapshotSequence;
+  const payload={round:this.game.round,...(this.game.kind==='wavelength'&&['guess','clue','reroll'].includes(action.type)?{promptKey:this.game.prompt?.key}:{}),...action};
+  let timeout;
+  let next;
+  try{
+   const pending=this.store.action(id,actor,payload);
+   // A stalled lock-in should not keep the controls disabled indefinitely.
+   next=await (['guess','clue','reroll','next','skip','start','write','vote','escape','startVote','judgeEscape'].includes(action.type)?Promise.race([pending,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Game sync timed out. Refresh the game before trying again.')),18000);timeout.unref?.();})]):pending);
+  }finally{clearTimeout(timeout);}
+  if(this.isCurrentRoom(id,version)&&next&&(sequence===this.snapshotSequence||(Number(next.revision)||0)>(Number(this.game?.revision)||0)))this.receive(next);
  }
  async act(a,v){
-  if(this.busy||this.disposed)return;
+  if(this.disposed)return;
+  if(a==='sync'){await this.syncLive(true);return;}
+  if(this.busy)return;
   this.error='';this.say='';this.copyURL='';
   if(a==='select'){this.kind=v;this.config=cfgDefaults(v);this.screen='setup';this.render();this.scroll();return;}
   if(a==='back'){this.goBack();return;}
@@ -278,14 +361,14 @@ export class PartyUI{
    else if(a==='saveSettings'){await this.doAction({type:'settings',config:this.config});this.sessionTab='play';this.page=0;this.say='Settings saved.';}
    else if(a==='team'||a==='remove')await this.doAction({type:a,id:v});
    else{
-    const value=a==='guess'?this.guess:a==='vote'?this.choice:this.draft;
+    const value=a==='guess'?this.guess:a==='vote'?this.choice:a==='judgeEscape'?v:this.draft;
     await this.doAction({type:a,value});
    }
-  }catch(e){this.error=e.message||'Something went wrong. Try again.';}
+  }catch(e){this.error=e.message||'Something went wrong. Try again.';if(!this.test&&this.screen==='session')this.syncLive();}
   finally{this.busy=false;this.render();}
  }
  goBack(){
-  this.listenerVersion++;this.roomStop?.();this.roomStop=null;this.screenStop?.();this.screenStop=null;this.game=null;this.displayId=null;this.actor=this.guest?null:this.homeActor;this.test=false;this.pendingGuest=false;this.screen=this.guest?'guest-lobby':'library';this.sessionTab='play';this.page=0;this.clearDraft();if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.render();this.scroll();
+  this.listenerVersion++;this.stopSync();this.roomStop?.();this.roomStop=null;this.screenStop?.();this.screenStop=null;this.game=null;this.displayId=null;this.actor=this.guest?null:this.homeActor;this.test=false;this.pendingGuest=false;this.screen=this.guest?'guest-lobby':'library';this.sessionTab='play';this.page=0;this.clearDraft();if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.render();this.scroll();
  }
  scroll(){if(this.screen!=='session')this.root.scrollIntoView({block:'start',behavior:'smooth'});}
 }

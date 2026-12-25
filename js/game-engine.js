@@ -1,4 +1,4 @@
-import {games,wavePrompts,trivia,jokes,words} from './game-content.js?v=party4';
+import {games,wavePrompts,trivia,jokes,words,wordHints} from './game-content.js?v=party6';
 export const clone=o=>JSON.parse(JSON.stringify(o));
 const fail=m=>{throw new Error(m)};
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -19,7 +19,7 @@ export function makeGame(kind,actor,d={}){
  if(!has(games,kind)||!validId(actor.id)||!namestr(actor.name))fail('Choose a game and player name.');
  const config=settings(kind,d);if(kind==='wavelength'&&!config.categories.length)fail('Choose at least one category.');
  if(config.format==='team'&&config.limit<4)config.limit=4;
- return {version:2,kind,host:actor.id,players:[{id:actor.id,name:namestr(actor.name),team:0,score:0,guest:!!actor.guest}],config,phase:'lobby',round:0,roundPlayers:[],giver:'',turnTeam:0,teamScores:[0,0],teamPoints:0,entries:{},votes:{},results:[],options:[],used:[],prompt:null,target:null,clue:'',odd:'',answer:'',explanation:'',winner:'',history:[]};
+ return {version:2,revision:0,kind,host:actor.id,players:[{id:actor.id,name:namestr(actor.name),team:0,score:0,guest:!!actor.guest}],config,phase:'lobby',round:0,roundPlayers:[],giver:'',turnTeam:0,teamScores:[0,0],teamPoints:0,entries:{},votes:{},results:[],options:[],used:[],prompt:null,target:null,clue:'',odd:'',answer:'',explanation:'',winner:'',history:[]};
 }
 const player=(g,id)=>g.players.find(p=>p.id===id);
 export const participants=g=>g.roundPlayers.map(id=>player(g,id)).filter(Boolean);
@@ -34,6 +34,18 @@ function nextPrompt(g,pool){
  if(available.length>1&&g.prompt)available=available.filter(p=>p.key!==g.prompt.key);
  const chosen=pick(available);g.used.push(chosen.key);if(g.used.length>1000)g.used.shift();return chosen;
 }
+// A reroll replaces both the public prompt and secret target, without consuming a round.
+function newWavePrompt(g){
+ const pool=g.config.categories.flatMap(c=>wavePrompts[c].map((p,i)=>({...p,key:c+':'+i,category:c})));
+ const previous=g.target;
+ g.prompt=nextPrompt(g,pool);g.target=random(101);
+ if(g.target===previous)g.target=(g.target+1)%101;
+ g.entries={};g.clue='';g.phase=g.config.mode==='person'?'guess':'clue';
+}
+export const spokenOdd=g=>g.kind==='impostor'&&g.oddClueMode==='person';
+export const oddHint=g=>wordHints[g.answer]||'Think of something familiar in this category.';
+export const oddJudge=g=>g.roundPlayers.includes(g.host)&&g.host!==g.odd?g.host:g.roundPlayers.find(id=>id!==g.odd);
+export const canReroll=(g,id)=>g.kind==='wavelength'&&['clue','guess'].includes(g.phase)&&(id===g.giver||id===g.host)&&!Object.keys(g.entries).length;
 function ready(g){if(g.players.length<games[g.kind].min)return false;if(g.config.format==='team')return [0,1].every(t=>g.players.filter(p=>p.team===t).length>=2);return true;}
 export {ready};
 function begin(g){
@@ -48,16 +60,14 @@ function begin(g){
    g.giver=eligible[Math.floor((g.round-1)/2)%eligible.length].id;
    g.roundPlayers=eligible.map(p=>p.id);
   }else g.giver=g.round===1?pick(g.players).id:g.players[(g.players.findIndex(p=>p.id===old)+1)%g.players.length].id;
-  const pool=g.config.categories.flatMap(c=>wavePrompts[c].map((p,i)=>({...p,key:c+':'+i,category:c})));
-  g.prompt=nextPrompt(g,pool);g.target=random(101);
-  g.phase=g.config.mode==='person'?'guess':'clue';
+  newWavePrompt(g);
  }else if(g.kind==='bluff'){
   const p=nextPrompt(g,trivia.map((p,i)=>({key:'t'+i,text:p[0],answer:p[1],explanation:p[2]})));g.prompt={key:p.key,text:p.text};g.answer=p.answer;g.explanation=p.explanation;g.phase='write';
  }else if(g.kind==='comedy'){
   g.prompt=nextPrompt(g,jokes.map((text,i)=>({key:'j'+i,text})));g.phase='write';
  }else{
   const p=nextPrompt(g,Object.entries(words).flatMap(([category,list])=>list.map((answer,i)=>({key:category+i,text:category,answer}))));
-  g.prompt={key:p.key,text:p.text};g.answer=p.answer;g.odd=pick(g.roundPlayers);g.phase='write';
+  g.prompt={key:p.key,text:p.text};g.answer=p.answer;g.oddClueMode=g.config.mode;g.roundPlayers=shuffle(g.roundPlayers);g.odd=pick(g.roundPlayers);g.phase='write';
  }
 }
 function award(g,id,points){const p=player(g,id);if(p)p.score+=points;}
@@ -102,6 +112,11 @@ function makeOptions(g){
  g.phase='vote';
 }
 export function reduceGame(original,actor,a){
+ const next=reduceCore(original,actor,a);
+ if(JSON.stringify(next)!==JSON.stringify(original))next.revision=(Number(original.revision)||0)+1;
+ return next;
+}
+function reduceCore(original,actor,a){
  if(!validId(actor.id))fail('Invalid player.');
  const g=clone(original),id=actor.id,p=player(g,id),host=id===g.host;
  if(a.type==='join'){
@@ -137,6 +152,7 @@ export function reduceGame(original,actor,a){
   if(g.kind==='wavelength'&&!newConfig.categories.length)fail('Choose at least one category.');
   if(newConfig.format==='team'&&newConfig.limit<4)fail('Team play needs a limit of at least four.');
   if(newConfig.format!==g.config.format&&g.phase!=='lobby')fail('Choose the team format before starting.');
+  if(g.kind==='impostor'&&newConfig.mode!==g.config.mode&&['write','vote','escape'].includes(g.phase))fail('Change the clue style between rounds.');
   if(newConfig.mode!==g.config.mode&&['clue','guess'].includes(g.phase)){if(Object.keys(g.entries).length)fail('Change the clue mode after this round.');g.phase=newConfig.mode==='person'?'guess':'clue';g.clue='';}
   g.config=newConfig;return g;
  }
@@ -153,6 +169,11 @@ export function reduceGame(original,actor,a){
   if(!host||!['write','vote','escape','clue','guess'].includes(g.phase))fail('Cannot skip now.');
   g.results=[];finish(g);return g;
  }
+ if(g.kind==='wavelength'&&['clue','guess','reroll'].includes(a.type)&&a.promptKey!==undefined&&a.promptKey!==g.prompt?.key)fail('The prompt changed. Try the new prompt.');
+ if(a.type==='reroll'){
+  if(!canReroll(g,id))fail('Only the hint giver or host can skip a prompt before any guesses are locked.');
+  newWavePrompt(g);return g;
+ }
  if(!g.roundPlayers.includes(id))fail('You will join the next round.');
  if(g.kind==='wavelength'){
   if(a.type==='clue'&&id===g.giver&&g.phase==='clue'){g.clue=entry(a.value);g.phase='guess';return g;}
@@ -161,7 +182,12 @@ export function reduceGame(original,actor,a){
    g.entries[id]=a.value;if(guessers(g).every(x=>has(g.entries,x)))finishWave(g);return g;
   }
  }else{
+  if(a.type==='startVote'&&g.kind==='impostor'){
+   if(!spokenOdd(g)||g.phase!=='write'||!host)fail('The host starts voting after everyone has spoken.');
+   makeOptions(g);return g;
+  }
   if(a.type==='write'&&g.phase==='write'&&!has(g.entries,id)){
+   if(spokenOdd(g))fail('Say your clue aloud. The host will start voting.');
    const v=entry(a.value);
    if(g.kind==='bluff'&&(normalize(v)===normalize(g.answer)||Object.values(g.entries).some(x=>normalize(x)===normalize(v))))fail('Try a different fake answer.');
    if(g.kind==='impostor'&&id!==g.odd&&normalize(v)===normalize(g.answer))fail('Give a hint, not the secret word.');
@@ -172,7 +198,12 @@ export function reduceGame(original,actor,a){
    if(!opt||opt.owner===id)fail('Choose someone else’s answer.');
    g.votes[id]=opt.id;if(g.roundPlayers.every(x=>has(g.votes,x)))votesDone(g);return g;
   }
-  if(a.type==='escape'&&g.kind==='impostor'&&g.phase==='escape'&&id===g.odd){g.finalGuess=entry(a.value);g.escaped=normalize(g.finalGuess)===normalize(g.answer);scoreOdd(g);return g;}
+  if(a.type==='judgeEscape'&&spokenOdd(g)&&g.phase==='escape'){
+   if(id!==oddJudge(g))fail('Only the assigned judge can confirm the spoken guess.');
+   if(!['correct','incorrect'].includes(a.value))fail('Choose whether the spoken guess was correct.');
+   g.escaped=a.value==='correct';g.finalGuess='';scoreOdd(g);return g;
+  }
+  if(a.type==='escape'&&g.kind==='impostor'&&g.phase==='escape'&&id===g.odd&&!spokenOdd(g)){g.finalGuess=entry(a.value);g.escaped=normalize(g.finalGuess)===normalize(g.answer);scoreOdd(g);return g;}
  }
  fail('That action is not available right now.');
 }

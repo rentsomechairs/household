@@ -1,4 +1,4 @@
-import {makeRoomStore} from './game-store.js?v=party4';
+import {makeRoomStore} from './game-store.js?v=party6';
 import { FIREBASE_SETTINGS } from './firebase-config.js';
 import { demoData } from './demo-data.js';
 

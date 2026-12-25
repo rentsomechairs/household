@@ -1,6 +1,6 @@
 import {FIREBASE_SETTINGS} from './firebase-config.js';
-import {PartyUI} from './game-ui.js?v=party4';
-import {makeRoomStore,validRoom} from './game-store.js?v=party4';
+import {PartyUI} from './game-ui.js?v=party6';
+import {makeRoomStore,validRoom} from './game-store.js?v=party6';
 const root=document.getElementById('partyRoot'),id=new URLSearchParams(location.search).get('room');
 async function start(){
  root.textContent='Connecting to the party lobby…';

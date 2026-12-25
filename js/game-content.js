@@ -4,7 +4,7 @@ export const games={
  wavelength:{title:'Same Wavelength',icon:'↔',theme:'wave',tag:'Connection',min:2,description:'Match a clue to a hidden spot on the spectrum.',how:'One player sees a hidden target, then gives a clue. Everyone else slides to a guess. Closeness earns points.',color:'#2c8fca'},
  bluff:{title:'Tall Tales',icon:'✦',theme:'bluff',tag:'Bluffing',min:3,description:'Can your invented answer fool the room?',how:'Write a believable fake answer. All answers are shuffled together with the truth. Find the real answer and earn bonus points when someone picks your fake.',color:'#b97437'},
  comedy:{title:'Punchline',icon:'✷',theme:'comedy',tag:'Comedy',min:3,description:'Turn ridiculous situations into memorable jokes.',how:'Everyone writes an answer to a prompt, then votes for a favorite. The reveal shows the authors and the votes. Every vote earns a point.',color:'#a45cc6'},
- impostor:{title:'Odd One Out',icon:'◉',theme:'impostor',tag:'Deduction',min:3,description:'Give a clue, read the room, and spot the outsider.',how:'Most players know a secret word. One knows only its category. Share clues, then vote for the outsider. If caught, they get one chance to identify the word.',color:'#2d9a78'}
+ impostor:{title:'Odd One Out',icon:'◉',theme:'impostor',tag:'Deduction',min:3,description:'Give a clue, read the room, and spot the outsider.',how:'Most players see a secret word. The outsider sees its category and a subtle hint. Say your clues aloud, then vote for the outsider. If caught, they get one last chance to guess the word.',color:'#2d9a78'}
 };
 export const trivia=[
 ['What is the only mammal capable of sustained powered flight?','Bat','Bats fly using wings formed by a membrane supported by their fingers.'],
@@ -70,4 +70,18 @@ export const words={
  'Entertainment':['Cinema','Microphone','Puzzle','Karaoke','Drum','Costume','Bowling','Stage','Arcade','Guitar'],
  'Around the house':['Laundry basket','Lamp','Vacuum','Clock','Doorbell','Curtain','Pillow','Bookshelf','Doormat','Mirror'],
  'School & work':['Pencil','Calculator','Stapler','Notebook','Whiteboard','Backpack','Scissors','Globe','Ruler','Locker']
+};
+
+
+// Intentionally broad associations, not definitions or close synonyms.
+// The category is public; the corresponding word hint is shown only to the outsider.
+export const wordHints={
+ 'Microwave':'Convenience','Spatula':'Handling','Toaster':'Morning','Blender':'Texture','Colander':'Preparation','Kettle':'A pause','Oven':'Timing','Cutting board':'Surface','Rolling pin':'Pressure','Measuring cup':'Accuracy',
+ 'Hammock':'Taking a break','Waterfall':'Movement','Trail':'Direction','Pinecone':'Seasonal','Tent':'Temporary','Compass':'Orientation','Campfire':'Gathering','Canoe':'Balance','Binoculars':'Distance','Lighthouse':'Reassurance',
+ 'Octopus':'Flexible','Giraffe':'Graceful','Penguin':'Social','Beaver':'Busy','Flamingo':'Patient','Chameleon':'Adaptable','Dolphin':'Playful','Owl':'Observant','Koala':'Slow-paced','Hedgehog':'Cautious',
+ 'Airport':'Anticipation','Passport':'Permission','Suitcase':'Planning','Ferry':'Crossing','Hotel':'Rest','Train':'Routine','Museum':'Curiosity','Map':'A decision','Souvenir':'Memory','Cable car':'Perspective',
+ 'Pancake':'Comfort','Pretzel':'A little salt','Popcorn':'Sharing','Taco':'Variety','Waffle':'Pattern','Donut':'Treat','Pineapple':'Bright','Spaghetti':'Family meal','Muffin':'Portable','Pickle':'Contrast',
+ 'Cinema':'An experience','Microphone':'Attention','Puzzle':'Patience','Karaoke':'Confidence','Drum':'Energy','Costume':'Change','Bowling':'Aiming','Stage':'Expectation','Arcade':'Challenge','Guitar':'Practice',
+ 'Laundry basket':'Sorting','Lamp':'Atmosphere','Vacuum':'Routine','Clock':'A schedule','Doorbell':'An arrival','Curtain':'Privacy','Pillow':'Comfort','Bookshelf':'Organization','Doormat':'Welcome','Mirror':'Getting ready',
+ 'Pencil':'A starting point','Calculator':'Checking','Stapler':'Finishing','Notebook':'Ideas','Whiteboard':'Sharing','Backpack':'Preparedness','Scissors':'Precision','Globe':'Perspective','Ruler':'Consistency','Locker':'Personal space'
 };

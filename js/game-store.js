@@ -1,5 +1,5 @@
-import {makeGame,reduceGame} from './game-engine.js?v=party4';
-import {projectTV} from './tv-view.js?v=party4';
+import {makeGame,reduceGame} from './game-engine.js?v=party6';
+import {projectTV} from './tv-view.js?v=party6';
 const makeId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 export const newGuestId=()=> 'g-'+makeId();
 export const newScreenId=makeId;
@@ -83,6 +83,7 @@ export function makeRoomStore(fs,db,auth,householdId){
    });
   },
   watch(id,cb,err){return fs.onSnapshot(roomRef(id),s=>cb(s.exists()?s.data():null),err);},
+  async fetchRoom(id){const s=await fs.getDocFromServer(roomRef(id));return s.exists()?s.data():null;},
   watchDisplay(id,cb,err){return fs.onSnapshot(displayRef(id),s=>cb(s.exists()?s.data():null),err);},
   async create(actor,kind,config){
    if(!index||!auth?.currentUser)throw Error('Select a household profile first.');
