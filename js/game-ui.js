@@ -1,7 +1,7 @@
 import {projectTV,renderTV} from './tv-view.js?v=party6';
 import {games,wavePrompts} from './game-content.js?v=party6';
 import {makeGame,reduceGame,ready,guessers,pointFor,canReroll,spokenOdd,oddHint,oddJudge} from './game-engine.js?v=party7';
-import {newGuestId,validRoom} from './game-store.js?v=party7';
+import {newGuestId,validRoom} from './game-store.js?v=party8';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const count=(o)=>Object.keys(o||{}).length;
@@ -40,15 +40,28 @@ const rememberName=name=>{safeSet('hh-party-name',name);safeSet('hh-party-name',
 const guestStatus=(g,p)=>{const last=g.presence?.[p.id];return !last?'Connection unknown':Date.now()-last>100000?'Offline · seat reserved':'Online';};
 const presenceKey=g=>g?g.players.filter(p=>p.guest).map(p=>p.id+':'+guestStatus(g,p)).join('|'):'';
 const stateWithoutPresence=g=>{const {presence,...rest}=g;return JSON.stringify(rest);};
+async function deadline(p,ms,message){let t;try{return await Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error(message)),ms);t.unref?.();})]);}finally{clearTimeout(t);}}
+
 export class PartyUI{
- constructor(root,{store=null,actor=null,guest=false,localOnly=false,roomId=null}={}){
-  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?(roomId?'session':'guest-lobby'):(!localOnly&&store?.saveNickname&&!actor?.name?'nickname':'library');this.active=[];this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||(localOnly?'You':'');this.savedGameName=actor?.name||'';this.nicknameReturn='library';this.roomMeta=null;this.lastPresenceBeat=0;this.presencePending=null;this.presenceKey='';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';this.sessionTab='play';this.page=0;this.settingsPage='general';this.detailMode='points';this.screens=[];this.screenStop=null;this.synced=new Set();this.pendingGuest=false;this.copyURL='';this.snapshotSequence=0;this.syncState='connecting';this.syncPending=null;this.syncTimer=null;this.listenerFailed=false;this.watchGeneration=0;
+ constructor(root,{store=null,actor=null,guest=false,localOnly=false,roomId=null,connectionError='',onRetry=null}={}){
+  this.root=root;this.store=store;this.actor=actor;this.homeActor=actor;this.guest=guest;this.localOnly=localOnly;this.roomId=roomId;this.screen=guest?(roomId?'session':'guest-lobby'):(!localOnly&&store?.saveNickname&&!actor?.name?'nickname':'library');this.active=[];this.closedRooms=new Set();this.closeRoomId='';this.recoveryOpen=false;this.recoveryCode='';this.roomsRefreshing=false;this.lastRoomsRefresh=0;this.connectionError=connectionError;this.onRetry=onRetry;this.game=null;this.displayId=null;this.showTV=false;this.gameName=actor?.name||(localOnly?'You':'');this.savedGameName=actor?.name||'';this.nicknameReturn='library';this.roomMeta=null;this.lastPresenceBeat=0;this.presencePending=null;this.presenceKey='';this.kind='wavelength';this.config=cfgDefaults(this.kind);this.test=false;this.testActors=[];this.settingsOpen=false;this.busy=false;this.error='';this.draft='';this.guess=50;this.choice='';this.disposed=false;this.roomStop=null;this.activeStop=null;this.testCount=0;this.say='';this.guestName=actor?.name||'';this.listenerVersion=0;this.phaseKey='';this.sessionTab='play';this.page=0;this.settingsPage='general';this.detailMode='points';this.screens=[];this.screenStop=null;this.synced=new Set();this.pendingGuest=false;this.copyURL='';this.snapshotSequence=0;this.syncState='connecting';this.syncPending=null;this.syncTimer=null;this.listenerFailed=false;this.watchGeneration=0;
   this.root.addEventListener('click',this.onClick=e=>{const el=e.target.closest('[data-act]');if(el&&this.root.contains(el)&&!el.disabled)this.act(el.dataset.act,el.dataset.value);});
-  this.root.addEventListener('input',this.onInput=e=>{if(e.target.id==='gpDraft')this.draft=e.target.value;if(e.target.id==='gpGuestName')this.guestName=e.target.value;if(e.target.id==='gpGameName')this.gameName=e.target.value;if(e.target.id==='gpSlider'){this.guess=Number(e.target.value);const v=this.root.querySelector('#gpGuessValue');if(v)v.textContent=this.guess;}});
+  this.root.addEventListener('input',this.onInput=e=>{if(e.target.id==='gpDraft')this.draft=e.target.value;if(e.target.id==='gpGuestName')this.guestName=e.target.value;if(e.target.id==='gpGameName')this.gameName=e.target.value;if(e.target.id==='gpRecoveryCode')this.recoveryCode=e.target.value;if(e.target.id==='gpSlider'){this.guess=Number(e.target.value);const v=this.root.querySelector('#gpGuessValue');if(v)v.textContent=this.guess;}});
   this.root.addEventListener('change',this.onChange=e=>{if(e.target.id==='gpSimPlayer'){this.act('switch',e.target.value);return;}const k=e.target.dataset.config;if(!k)return;this.config[k]=['limit','roundLimit','testPlayers'].includes(k)?Number(e.target.value):k==='guestOpen'?e.target.checked:e.target.value;if(k==='format'&&this.config.format==='team'){this.config.limit=Math.max(4,this.config.limit);this.config.testPlayers=Math.max(4,this.config.testPlayers);}if(k==='limit')this.config.testPlayers=Math.min(this.config.testPlayers,this.config.limit);this.render();});
   if(this.guest){try{this.guestName=this.guestName||savedName();}catch{}if(roomId)this.connect(roomId);else this.validateSavedSeats();try{this.activeStop=this.store.watchLobby(p=>{this.active=p||[];if(this.screen==='guest-lobby')this.render();},e=>{this.error='Lobby unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
-  else if(this.store){try{this.activeStop=this.store.watchActive(p=>{if(this.disposed)return;this.active=p||[];if(this.screen==='library'||this.screen==='setup')this.render();for(const r of this.active){if(this.synced.has(r.roomId))continue;this.synced.add(r.roomId);this.store.publishRoom?.(r.roomId,this.actor).catch(e=>console.warn('Lobby sync',e.message));}},e=>{this.error='Live games unavailable: '+e.message;this.render();});}catch(e){this.error=e.message;}}
-  this.resumeSync=()=>{if(!document.hidden){this.syncLive();this.heartbeat();if(this.guest&&this.screen==='guest-lobby')this.validateSavedSeats();}};document.addEventListener?.('visibilitychange',this.resumeSync);globalThis.addEventListener?.('online',this.resumeSync);globalThis.addEventListener?.('focus',this.resumeSync);this.offlineSync=()=>{if(this.screen==='session'&&!this.test){this.syncState='reconnecting';this.render();}};globalThis.addEventListener?.('offline',this.offlineSync);
+  else if(this.store){try{
+   this.activeStop=this.store.watchActive(p=>{
+    if(this.disposed)return;
+    this.active=(p||[]).filter(r=>!this.closedRooms.has(r.roomId));
+    if(this.screen==='library'||this.screen==='setup')this.render();
+    for(const r of this.active){
+     if(!r.owned||!r.verified||this.synced.has(r.roomId))continue;
+     this.synced.add(r.roomId);
+     this.store.publishRoom?.(r.roomId,this.homeActor).catch(e=>{this.synced.delete(r.roomId);console.warn('Lobby sync',e.message);});
+    }
+   },e=>{if(!this.disposed){this.error='Some room listings could not sync. Refresh rooms to retry.';if(this.screen==='library')this.render();}},this.homeActor);
+  }catch(e){this.error=e.message;}}
+  this.resumeSync=()=>{if(!document.hidden){this.syncLive();this.heartbeat();if(this.guest&&this.screen==='guest-lobby')this.validateSavedSeats();else if(!this.guest&&this.screen==='library')this.refreshRooms(false);}};document.addEventListener?.('visibilitychange',this.resumeSync);globalThis.addEventListener?.('online',this.resumeSync);globalThis.addEventListener?.('focus',this.resumeSync);this.offlineSync=()=>{if(this.screen==='session'&&!this.test){this.syncState='reconnecting';this.render();}};globalThis.addEventListener?.('offline',this.offlineSync);
   this.viewportUpdate=()=>{const vv=globalThis.visualViewport;if(vv&&this.root.style)this.root.style.setProperty('--gp-viewport-height',vv.height+'px');this.fitPanel();};globalThis.visualViewport?.addEventListener('resize',this.viewportUpdate);this.viewportUpdate();
   this.render();
  }
@@ -133,7 +146,7 @@ export class PartyUI{
   if(this.store?.fetchRoom){this.syncTimer=setInterval(()=>this.tickRoom(),15000);this.syncTimer.unref?.();}
   this.render();
  }
- nicknamePanel(){return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game nickname</h2><p>Choose the name people will see in games, on the scoreboards and on TV.</p></div></div><div class="gp-panel"><h3>Your game identity</h3>${field('Game nickname',`<input id="gpGameName" maxlength="32" autocomplete="nickname" placeholder="Enter your game nickname" value="${esc(this.gameName)}">`)}<p class="gp-muted">This is separate from your household profile and is saved for future games.</p>${button('saveNickname','Save game nickname')}${this.savedGameName?button('back','Back to games','ghost'):''}</div>`;}
+ nicknamePanel(){return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game nickname</h2><p>Choose the name people will see in games, on the scoreboards and on TV.</p></div></div><div class="gp-panel"><h3>Your game identity</h3>${field('Game nickname',`<input id="gpGameName" maxlength="32" autocomplete="nickname" placeholder="Enter your game nickname" value="${esc(this.gameName)}">`)}<p class="gp-muted">This is separate from your household profile and is saved for future games.</p>${button('saveNickname','Save game nickname')}${button('skipNickname','Back to games','ghost')}</div>`;} 
  gameNameField(){
   if(this.savedGameName&&!this.localOnly)return `<div class="gp-room-meta gp-game-identity"><span>Playing as</span><strong>${esc(this.savedGameName)}</strong></div>`;
   return field('Your game nickname',`<input id="gpGameName" maxlength="32" autocomplete="nickname" value="${esc(this.gameName)}" placeholder="Enter your game nickname">`);
@@ -147,12 +160,35 @@ export class PartyUI{
   else this.say='Game nickname saved.';
   return result.name;
  }
- library(){const active=this.active.filter(a=>a.expiresAt>Date.now());return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a game, invite your people, and play together.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div>
-  ${!this.localOnly?'<div class="gp-lobby-invite"><div><strong>Game nickname</strong><small>'+esc(this.savedGameName||'Not set')+'</small></div>'+button('nickname','Edit','secondary')+'</div>':''}
- ${active.length?`<div class="gp-library-head"><h3>Active rooms</h3><span>Join or resume a game</span></div><div class="gp-room-list">${active.map(a=>`<div class="gp-active"><div><span class="gp-live-dot"></span> Active room <strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>Hosted by ${esc(a.host)}</small></div>${button('resume','Open room','secondary',a.roomId)}</div>`).join('')}</div>`:''}
- ${!this.localOnly?`<div class="gp-lobby-invite"><div><strong>Guest lobby</strong><small>One permanent link for all open games.</small></div>${button('share','Copy lobby link','secondary')}</div>`:''}<div class="gp-library-head"><h3>All games</h3></div>
- <div class="gp-library">${Object.entries(games).map(([k,v])=>`<button type="button" class="gp-game-tile ${v.theme}" data-act="select" data-value="${k}"><div class="gp-game-art"><b>${v.icon}</b><span class="gp-art-ring"></span><span class="gp-art-dot"></span></div><div class="gp-game-copy"><small>${v.tag} · ${v.min}–12 players</small><strong>${v.title}</strong><p>${v.description}</p><span class="gp-open">Play game <span>↗</span></span></div></button>`).join('')}</div>
- <div class="gp-info"><strong>Try before game night</strong><p>Choose any game, then select Test mode. You can control every simulated player from this device.</p></div>`;}
+ async refreshRooms(manual=true){
+  if(this.disposed||this.guest||this.localOnly||this.roomsRefreshing||!this.activeStop?.refresh||(!manual&&Date.now()-this.lastRoomsRefresh<30000))return;
+  this.roomsRefreshing=true;this.lastRoomsRefresh=Date.now();if(manual){this.error='';this.say='';this.render();}
+  let timeout;
+  try{
+   await Promise.race([this.activeStop.refresh(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Room refresh timed out. Try again when connected.')),10000);timeout.unref?.();})]);
+   if(manual)this.say='Room list refreshed.';
+  }catch(e){if(manual)this.error=e.message||'Room refresh failed.';}
+  finally{clearTimeout(timeout);this.roomsRefreshing=false;if(!this.disposed&&this.screen==='library')this.render();}
+ }
+ roomCard(a){
+  const own=a.owned===true,confirming=own&&this.closeRoomId===a.roomId;
+  const phase=a.phase==='lobby'?'Waiting room':a.phase==='complete'?'Finished':a.phase?'In progress':a.verified?'Active':'Checking room';
+  return `<div class="gp-active gp-host-room ${own?'gp-owned-room':''}"><div class="gp-host-room-info"><span class="gp-live-dot"></span> ${esc(phase)}<strong>${esc(games[a.kind]?.title||'Party game')}</strong><small>${own?'Hosted by you':'Hosted by '+esc(a.host||'Host')}${a.players!=null?' · '+a.players+'/'+a.limit+' players':''}</small></div><div class="gp-host-room-actions">${confirming?`<small>Close for everyone?</small><div>${button('cancelCloseRoom','Cancel','ghost')}${button('confirmCloseRoom','Close game','danger',a.roomId,this.busy)}</div>`:`<div>${button('resume',own||a.member?'Resume':'Open room','secondary',a.roomId,this.busy)}${own?button('closeLobbyRoom','Close game','danger',a.roomId,this.busy):''}</div>`}</div></div>`;
+ }
+ library(){
+  const active=this.active.filter(a=>a.expiresAt>Date.now()&&!this.closedRooms.has(a.roomId)),own=active.filter(a=>a.owned),other=active.filter(a=>!a.owned);
+  return `<div class="gp-hero"><div class="gp-hero-copy"><h2>Game night</h2><p>Pick a game, invite your people, and play together.</p></div><div class="gp-hero-art" aria-hidden="true"><span>✦</span><span>↔</span><span>◉</span></div></div>
+  ${this.connectionError?`<div class="gp-lobby-invite gp-reconnect-card"><div><strong>Connection needs attention</strong><small>${esc(this.connectionError)}</small></div>${button('retryGames','Retry connection','secondary')}</div>`:''}
+  ${!this.localOnly?`<div class="gp-lobby-invite"><div><strong>Game nickname</strong><small>${esc(this.savedGameName||'Not set')}</small></div>${button('nickname','Edit','secondary')}</div>
+  <div class="gp-library-head"><h3>Your hosted games</h3><div class="gp-host-room-heading-actions">${button('toggleRecovery','Recover','ghost')}${button('refreshRooms',this.roomsRefreshing?'Refreshing…':'↻ Refresh','ghost','',this.roomsRefreshing)}</div></div>
+  ${this.recoveryOpen?`<div class="gp-panel gp-recovery-panel"><h3>Recover a hosted room</h3><p>Paste a room recovery link or code copied from the Room panel on any player’s device.</p>${field('Room link or code',`<input id="gpRecoveryCode" value="${esc(this.recoveryCode)}" placeholder="Paste room link or code" autocomplete="off">`)}${button('recoverRoom','Recover room','secondary','',this.busy)}</div>`:''}
+  ${own.length?`<div class="gp-room-list">${own.map(a=>this.roomCard(a)).join('')}</div>`:'<div class="gp-empty gp-host-empty">No hosted games listed. Start a new game below or refresh to check again.</div>'}
+  ${other.length?`<div class="gp-library-head"><h3>Other active rooms</h3></div><div class="gp-room-list">${other.map(a=>this.roomCard(a)).join('')}</div>`:''}
+  <div class="gp-lobby-invite"><div><strong>Guest lobby</strong><small>One permanent link for all open games.</small></div>${button('share','Copy lobby link','secondary')}</div>`:''}
+  <div class="gp-library-head"><h3>All games</h3></div>
+  <div class="gp-library">${Object.entries(games).map(([k,v])=>`<button type="button" class="gp-game-tile ${v.theme}" data-act="select" data-value="${k}"><div class="gp-game-art"><b>${v.icon}</b><span class="gp-art-ring"></span><span class="gp-art-dot"></span></div><div class="gp-game-copy"><small>${v.tag} · ${v.min}–12 players</small><strong>${v.title}</strong><p>${v.description}</p><span class="gp-open">Play game <span>↗</span></span></div></button>`).join('')}</div>
+  <div class="gp-info"><strong>Try before game night</strong><p>Choose any game, then select Test mode. You can control every simulated player from this device.</p></div>`;
+ }
  configFields(live=false){
   const c=this.config,kind=this.kind,min=games[kind].min;
   return `<div class="gp-config-grid">
@@ -200,7 +236,7 @@ export class PartyUI{
  }
  slice(items,size){const page=Math.min(this.page,Math.max(0,Math.ceil(items.length/size)-1));return items.slice(page*size,(page+1)*size);}
  roomPanel(g,p,host){
-  return `<section class="gp-panel gp-room-panel"><h2>Room controls</h2><div class="gp-room-meta"><strong>${esc(p.name)}</strong><span>${g.players.length}/${g.config.limit} players · ${host?'Host':'Player'}</span></div><div class="gp-room-actions">${!this.test?`<div class="gp-room-action"><div><strong>Invite friends</strong><small>One permanent lobby link for every game</small></div>${button('share','Copy link','secondary')}</div><div class="gp-room-action"><div><strong>Big screen</strong><small>Choose a TV or open the scoreboard</small></div>${button('tab','Connect TV','secondary','connectTV')}</div>`:''}${host&&!['complete','ended'].includes(g.phase)?`<div class="gp-room-action"><div><strong>Game settings</strong><small>Players, clue mode and prompts</small></div>${button('toggleSettings','Edit','secondary')}</div>${!['lobby','result'].includes(g.phase)?button('skip','Skip this round','ghost'):''}`:''}${host?button('end',g.phase==='complete'?'Close room':'End game','danger'):button('leave','Leave game','danger')}${button('back',this.guest?'Back to lobby':'Back to games','ghost')}</div></section>`;
+  return `<section class="gp-panel gp-room-panel"><h2>Room controls</h2><div class="gp-room-meta"><strong>${esc(p.name)}</strong><span>${g.players.length}/${g.config.limit} players · ${host?'Host':'Player'}</span>${!this.test?button('copyRecovery','Room code','slim'):''}</div><div class="gp-room-actions">${!this.test?`<div class="gp-room-action"><div><strong>Invite friends</strong><small>One permanent lobby link for every game</small></div>${button('share','Copy link','secondary')}</div><div class="gp-room-action"><div><strong>Big screen</strong><small>Choose a TV or open the scoreboard</small></div>${button('tab','Connect TV','secondary','connectTV')}</div>`:''}${host&&!['complete','ended'].includes(g.phase)?`<div class="gp-room-action"><div><strong>Game settings</strong><small>Players, clue mode and prompts</small></div>${button('toggleSettings','Edit','secondary')}</div>${!['lobby','result'].includes(g.phase)?button('skip','Skip this round','ghost'):''}`:''}${host?button('end',g.phase==='complete'?'Close room':'End game','danger'):button('leave','Leave game','danger')}${button('back',this.guest?'Back to lobby':'Back to games','ghost')}</div></section>`;
  }
  liveSettings(g){
   const c=this.config,kind=g.kind,min=games[kind].min,cats=Object.keys(wavePrompts);
@@ -328,7 +364,7 @@ export class PartyUI{
   let h=this.screen==='nickname'?this.nicknamePanel():this.screen==='library'?this.library():this.screen==='guest-lobby'?this.guestLobby():this.screen==='setup'?this.setup():this.session();
   this.root.innerHTML=h+`<div class="gp-feedback" role="status">${this.busy?'Saving…':this.copyURL?`<label>Copy link <input readonly value="${esc(this.copyURL)}" onclick="this.select()"></label>`:esc(this.error||this.say)}</div>`;
   this.fitPanel();
-  if(focusId&&['gpDraft','gpGuestName','gpGameName'].includes(focusId)){const input=this.root.querySelector('#'+focusId);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(selection,selection);}catch{}}}
+  if(focusId&&['gpDraft','gpGuestName','gpGameName','gpRecoveryCode'].includes(focusId)){const input=this.root.querySelector('#'+focusId);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(selection,selection);}catch{}}}
  }
  fitPanel(){
   if(this.screen!=='session'||!globalThis.requestAnimationFrame||!this.root.querySelector)return;
@@ -361,12 +397,18 @@ export class PartyUI{
  async act(a,v){
   if(this.disposed)return;
   if(a==='sync'){await this.syncLive(true);return;}
+  if(a==='refreshRooms'){await this.refreshRooms(true);return;}
+  if(a==='retryGames'){this.onRetry?.();return;}
   if(this.busy)return;
   this.error='';this.say='';this.copyURL='';
+  if(a==='skipNickname'){this.screen='library';this.render();this.scroll();return;}
+  if(a==='toggleRecovery'){this.recoveryOpen=!this.recoveryOpen;this.render();return;}
+  if(a==='closeLobbyRoom'){if(this.active.some(x=>x.roomId===v&&x.owned)){this.closeRoomId=v;this.render();}return;}
+  if(a==='cancelCloseRoom'){this.closeRoomId='';this.render();return;}
   if(a==='nickname'){this.gameName=this.savedGameName;this.screen='nickname';this.render();return;}
   if(a==='select'){this.kind=v;this.config=cfgDefaults(v);this.screen='setup';this.render();this.scroll();return;}
   if(a==='back'){this.goBack();return;}
-  if(a==='resume'){if(this.active.some(x=>x.roomId===v))this.connect(v);return;}
+  if(a==='resume'){if(this.active.some(x=>x.roomId===v)){this.closeRoomId='';this.connect(v);}return;}
   if(a==='guestOpen'){
    const seat=readSeat(v);
    if(!this.guestName.trim()&&!seat){this.error='Enter your name first.';this.render();return;}
@@ -411,14 +453,23 @@ export class PartyUI{
    }catch(e){win?.close();this.error=e.message;this.render();}
    return;
   }
-  if(a==='share'||a==='copyStandby'){
-   const url=this.baseURL(a==='share'?'play.html':'tv.html');
-   try{await navigator.clipboard.writeText(url);this.say=a==='share'?'Permanent guest lobby link copied.':'TV setup link copied.';}catch{this.copyURL=url;}this.render();return;
+  if(a==='share'||a==='copyStandby'||a==='copyRecovery'){
+   const u=new URL(this.baseURL(a==='copyStandby'?'tv.html':'play.html'));if(a==='copyRecovery')u.searchParams.set('room',this.roomId);const url=u.href;
+   try{await navigator.clipboard.writeText(url);this.say=a==='share'?'Permanent guest lobby link copied.':a==='copyRecovery'?'Room recovery link copied.':'TV setup link copied.';}catch{this.copyURL=url;}this.render();return;
   }
   if(['end','skip','remove','leave'].includes(a)&&!confirm(a==='end'?'Close this game for everyone?':a==='skip'?'Skip the current round?':a==='leave'?'Leave this game? If you are playing in this round, it will be skipped.':'Remove this player? If they are playing, the current round will be skipped.'))return;
   this.busy=true;this.render();
   try{
-   if(a==='saveNickname'){await this.persistNickname();this.screen='library';this.scroll();}
+   if(a==='recoverRoom'){
+    let id=this.recoveryCode.trim();if(!validRoom(id)){try{id=new URL(id).searchParams.get('room');}catch{}}
+    if(!validRoom(id))throw Error('Paste a valid room recovery link or 32-character room code.');
+    const recovered=await this.store.recoverRoom(id,this.homeActor);
+    this.closedRooms.delete(id);this.active=[recovered,...this.active.filter(r=>r.roomId!==id)];this.recoveryCode='';this.recoveryOpen=false;this.say='Hosted game recovered.';this.activeStop?.refresh?.().catch(()=>{});
+   }else if(a==='confirmCloseRoom'){
+    if(this.closeRoomId!==v||!this.active.some(x=>x.roomId===v&&x.owned))throw Error('Only the host can close this room.');
+    await deadline(this.store.closeRoom?this.store.closeRoom(v,this.homeActor):this.store.action(v,this.homeActor,{type:'end'}),18000,'Closing is taking longer than expected. Refresh rooms before retrying.');
+    this.closedRooms.add(v);this.active=this.active.filter(r=>r.roomId!==v);this.closeRoomId='';this.say='Game closed for everyone.';
+   }else if(a==='saveNickname'){await this.persistNickname();this.screen='library';this.scroll();}
    else if(a==='test'){
     this.test=true;this.screen='session';this.sessionTab='play';this.page=0;this.testActors=[];this.testCount=0;
     const n=Math.max(this.config.format==='team'?4:games[this.kind].min,Math.min(this.config.limit,this.config.testPlayers));
@@ -428,7 +479,7 @@ export class PartyUI{
    }else if(a==='addTest'){
     const n=++this.testCount,actor={id:'test-'+n,name:'Player '+n,guest:false};this.game=reduceGame(this.game,actor,{type:'join'});this.testActors.push(actor);this.render();
    }else if(a==='create'){
-    const name=this.savedGameName||await this.persistNickname();const actor={...this.homeActor,name};this.actor=actor;const id=await this.store.create(actor,this.kind,this.config);if(!this.disposed){this.connect(id);this.scroll();}
+    const name=this.savedGameName||await this.persistNickname();const actor={...this.homeActor,name};this.actor=actor;const id=await deadline(this.store.create(actor,this.kind,this.config),20000,'Game creation is taking longer than expected. Return to the lobby and refresh before creating another game.');if(!this.disposed){this.connect(id);this.scroll();}
    }else if(a==='joinGuest'){
     const name=this.guestName.trim().slice(0,32);if(!name)throw Error('Enter your display name.');
     const id=this.roomId,actor={id:this.actor?.id||readSeat(id)?.id||newGuestId(),name,guest:true};
@@ -439,7 +490,7 @@ export class PartyUI{
     if(!this.disposed&&this.roomId===id&&this.game&&player(this.game,actor.id)){storeSeat(id,actor,this.roomMeta?this.seatInfo(this.roomMeta):{joined:true});this.heartbeat();}
    }else if(a==='join'){const name=this.savedGameName||await this.persistNickname();const actor={...this.homeActor,name};await this.doAction({type:'join'},actor);this.actor=actor;}
    else if(a==='leave'){await this.doAction({type:'leave'});if(this.test){this.actor=this.testActors.find(x=>x.id===this.game.host);this.clearDraft();this.sessionTab='play';this.page=0;}else{if(this.guest)forgetSeat(this.roomId);this.goBack();this.say='You left the game.';}}
-   else if(a==='end'){await this.doAction({type:'end'});if(!this.guest&&!this.test){this.goBack();this.say='Game closed.';}}
+   else if(a==='end'){await this.doAction({type:'end'});if(!this.guest&&!this.test){this.closedRooms.add(this.roomId);this.active=this.active.filter(r=>r.roomId!==this.roomId);this.goBack();this.say='Game closed.';}}
    else if(a==='saveSettings'){await this.doAction({type:'settings',config:this.config});this.sessionTab='play';this.page=0;this.say='Settings saved.';}
    else if(a==='team'||a==='remove')await this.doAction({type:a,id:v});
    else{
@@ -450,7 +501,7 @@ export class PartyUI{
   finally{this.busy=false;this.render();}
  }
  goBack(){
-  this.listenerVersion++;this.stopSync();this.roomStop?.();this.roomStop=null;this.screenStop?.();this.screenStop=null;this.game=null;this.displayId=null;this.actor=this.guest?null:this.homeActor;if(!this.guest&&!this.localOnly&&this.savedGameName)this.gameName=this.savedGameName;this.test=false;this.pendingGuest=false;this.screen=this.guest?'guest-lobby':(!this.localOnly&&this.store?.saveNickname&&!this.savedGameName?'nickname':'library');if(this.guest)this.validateSavedSeats();this.sessionTab='play';this.page=0;this.clearDraft();if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.render();this.scroll();
+  this.listenerVersion++;this.stopSync();this.roomStop?.();this.roomStop=null;this.screenStop?.();this.screenStop=null;this.game=null;this.displayId=null;this.actor=this.guest?null:this.homeActor;if(!this.guest&&!this.localOnly&&this.savedGameName)this.gameName=this.savedGameName;this.test=false;this.pendingGuest=false;this.screen=this.guest?'guest-lobby':'library';this.closeRoomId='';if(this.guest)this.validateSavedSeats();this.sessionTab='play';this.page=0;this.clearDraft();if(document.fullscreenElement===this.root)document.exitFullscreen?.().catch(()=>{});this.render();this.scroll();
  }
  scroll(){if(this.screen!=='session')this.root.scrollIntoView({block:'start',behavior:'smooth'});}
 }

@@ -1,5 +1,5 @@
 import {FIREBASE_SETTINGS} from './firebase-config.js';
-import {makeRoomStore,validRoom,newScreenId} from './game-store.js?v=party7';
+import {makeRoomStore,validRoom,newScreenId} from './game-store.js?v=party8';
 import {renderTV} from './tv-view.js?v=party6';
 const root=document.getElementById('tvRoot'),id=new URLSearchParams(location.search).get('display');
 const message=(title,detail)=>{root.replaceChildren();const section=document.createElement('div');section.className='tv-message';const h=document.createElement('h1');h.textContent=title;const p=document.createElement('p');p.textContent=detail;section.append(h,p);root.append(section);};
